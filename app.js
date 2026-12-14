@@ -196,12 +196,19 @@ function renderMarketplace(root) {
               const actionDisabled = o.isFullyBooked ? "disabled" : "";
               return `
               <article class="card">
-                <div class="card-top">
-                  <div class="card-top-left">
-                    <span class="cat-icon-mini">${getCategorySvg(o.category)}</span>
+                <div class="offer-photo-wrap">
+                  <img
+                    class="offer-photo"
+                    src="${escapeHtml(getOfferImage(o))}"
+                    alt="${escapeHtml(o.title)}"
+                    loading="lazy"
+                    onerror="this.style.display='none'"
+                  />
+                  <div class="offer-photo-scrim"></div>
+                  <div class="offer-photo-badges">
                     <span class="badge badge-primary">${escapeHtml(o.category)}</span>
+                    ${slotBadge}
                   </div>
-                  ${slotBadge}
                 </div>
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
                   <h3 class="offer-title">${escapeHtml(o.title)}</h3>
@@ -897,6 +904,57 @@ document.getElementById("themeToggleBtn").addEventListener("click", () => {
     document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
   localStorage.setItem(THEME_KEY, nextTheme);
   applyTheme(nextTheme);
+});
+
+// 3D Book Page-Turn Welcome Cover
+const WELCOME_KEY = "skillswap_welcomed";
+const bookCoverOverlay = document.getElementById("bookCoverOverlay");
+const bookPage = document.getElementById("bookPage");
+const coverContinueBtn = document.getElementById("coverContinueBtn");
+const replayCoverBtn = document.getElementById("replayCoverBtn");
+let isTurningCover = false;
+
+function unmountBookCover() {
+  bookCoverOverlay.classList.add("hidden");
+  bookCoverOverlay.classList.remove("turning");
+  isTurningCover = false;
+  sessionStorage.setItem(WELCOME_KEY, "1");
+}
+
+function openBookCover() {
+  if (isTurningCover || bookCoverOverlay.classList.contains("hidden")) return;
+  isTurningCover = true;
+  bookCoverOverlay.classList.add("turning");
+
+  const fallbackTimer = setTimeout(unmountBookCover, 950);
+  bookPage.addEventListener(
+    "transitionend",
+    (e) => {
+      if (e.propertyName === "transform") {
+        clearTimeout(fallbackTimer);
+        unmountBookCover();
+      }
+    },
+    { once: true }
+  );
+}
+
+if (sessionStorage.getItem(WELCOME_KEY) === "1") {
+  bookCoverOverlay.classList.add("hidden");
+}
+
+coverContinueBtn.addEventListener("click", openBookCover);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !bookCoverOverlay.classList.contains("hidden")) {
+    e.preventDefault();
+    openBookCover();
+  }
+});
+
+replayCoverBtn.addEventListener("click", () => {
+  sessionStorage.removeItem(WELCOME_KEY);
+  bookCoverOverlay.classList.remove("turning", "hidden");
+  isTurningCover = false;
 });
 
 render();

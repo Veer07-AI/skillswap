@@ -15,6 +15,46 @@
     <div class="ambient-orb orb-emerald"></div>
   </div>
 
+  <!-- 3D Book Page-Turn Welcome Cover -->
+  <div id="bookCoverOverlay" class="book-cover-overlay" role="dialog" aria-modal="true" aria-labelledby="coverTitle">
+    <div class="book-cast-shadow" aria-hidden="true"></div>
+    <div class="book-page" id="bookPage">
+      <div class="book-spine" aria-hidden="true"></div>
+      <div class="book-curl-highlight" aria-hidden="true"></div>
+
+      <div class="book-cover-top">
+        <div class="cover-edition">FIELD GUIDE · EDITION 2026</div>
+        <span class="roll-badge" id="coverRollBadge">Roll No: 2601010056</span>
+      </div>
+
+      <div class="book-cover-body">
+        <div class="cover-emblem" aria-hidden="true">SS</div>
+        <h1 id="coverTitle" class="cover-title">SkillSwap</h1>
+        <p class="cover-subtitle">Peer Skill Exchange &amp; Time-Credit Platform</p>
+        <blockquote class="cover-tagline">
+          “Teach one hour. Learn one hour. Keep every credit honest.”
+        </blockquote>
+
+        <div class="cover-highlights">
+          <span class="cover-chip">10 Starting Time Credits</span>
+          <span class="cover-chip">5 Core Modules</span>
+          <span class="cover-chip">Conflict-Free Slot Booking</span>
+          <span class="cover-chip">Live Credit Ledger</span>
+        </div>
+
+        <button type="button" class="btn btn-primary cover-cta" id="coverContinueBtn">
+          Continue →
+        </button>
+        <div class="cover-hint">Press <kbd>Enter</kbd> or click Continue to open the platform</div>
+      </div>
+
+      <div class="book-cover-footer">
+        <span>No sign-in required · Local persistence enabled</span>
+        <span class="mono">5 Demo Members · 14+ Skill Offers</span>
+      </div>
+    </div>
+  </div>
+
   <div class="app-shell">
     <!-- Fixed Left Sidebar -->
     <aside class="sidebar" id="sidebar" aria-label="Sidebar navigation and profile">
@@ -74,6 +114,7 @@
             </div>
           </div>
 
+          <button type="button" class="btn btn-sm" id="replayCoverBtn" title="Replay 3D Welcome Cover">Cover</button>
           <span class="roll-badge" id="rollNumberBadge">Roll No: 2601010056</span>
         </div>
       </header>
