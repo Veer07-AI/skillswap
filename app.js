@@ -176,7 +176,7 @@ function renderMarketplace(root) {
                   loading="lazy"
                 />
                 <div class="card-top">
-                  <span class="badge badge-primary">${escapeHtml(o.category)}</span>
+                  <span class="badge cat-${escapeHtml(o.category)}">${escapeHtml(o.category)}</span>
                   ${slotBadge}
                 </div>
                 <h3 class="offer-title">${escapeHtml(o.title)}</h3>
@@ -285,10 +285,12 @@ function renderWallet(root) {
                 .map((tx) => {
                   const sign = tx.amount > 0 ? `+${tx.amount}` : `${tx.amount}`;
                   const cls = tx.amount >= 0 ? "amt-pos" : "amt-neg";
+                  const typeBadgeCls =
+                    tx.type === "booking" ? "badge-danger" : "badge-success";
                   return `
                   <tr>
                     <td>${escapeHtml(formatDateTime(tx.createdAt))}</td>
-                    <td><span class="badge">${escapeHtml(tx.type)}</span></td>
+                    <td><span class="badge ${typeBadgeCls}">${escapeHtml(tx.type)}</span></td>
                     <td><code>${escapeHtml(tx.bookingId || "—")}</code></td>
                     <td>${escapeHtml(tx.description)}</td>
                     <td class="${cls}">${sign} cr</td>
@@ -718,10 +720,20 @@ function openBookingModal(offerId, feedbackHtml = "") {
   const mentor = getMember(state, offer.mentorId);
   const nowMs = Date.now();
 
+  const activeMember = getMember(state, state.currentMemberId);
+  const memberBalance = getMemberBalance(state, state.currentMemberId);
+  const activeBookingsCount = getActiveBookingsForMember(state, state.currentMemberId).length;
+
   document.getElementById("bookingModalTitle").textContent = offer.title;
   document.getElementById("bookingModalSub").textContent =
     `Mentor: ${mentor ? mentor.name : "Unknown"} · ${offer.duration} min · ${offer.creditCost} credit(s)`;
-  document.getElementById("bookingModalFeedback").innerHTML = feedbackHtml;
+  document.getElementById("bookingModalFeedback").innerHTML = `
+    <div class="modal-context-bar">
+      <span>Booking as: <strong>${escapeHtml(activeMember ? activeMember.name : "")}</strong></span>
+      <span>Balance: <strong>${memberBalance} cr</strong> · Active: <strong>${activeBookingsCount}/3</strong></span>
+    </div>
+    ${feedbackHtml}
+  `;
 
   const slotsEl = document.getElementById("bookingModalSlots");
   slotsEl.innerHTML = offer.slots
@@ -771,7 +783,9 @@ function openBookingModal(offerId, feedbackHtml = "") {
       render();
       openBookingModal(
         offer.id,
-        `<div class="inline-success">${escapeHtml(res.message)}</div>`
+        `<div class="inline-success">
+          <strong>Booking Confirmed!</strong> ID: <code>${escapeHtml(res.booking.id)}</code> · -${res.booking.credits} credit(s) deducted.
+        </div>`
       );
     });
   });
