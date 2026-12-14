@@ -280,6 +280,78 @@ export function createInitialState(nowMs = Date.now()) {
         { id: "slot-14-1", startTime: isoOffset(nowMs, 12 * HOUR_MS), bookedBy: null },
         { id: "slot-14-2", startTime: isoOffset(nowMs, 6 * DAY_MS + 2 * HOUR_MS), bookedBy: null }
       ]
+    },
+    {
+      id: "off-15",
+      title: "PUBG Tactical & Squad Strategy",
+      mentorId: "m-aarav",
+      category: "Gaming",
+      level: "Intermediate",
+      duration: 60,
+      creditCost: 3,
+      imageUrl: "https://www.hexcal.com/cdn/shop/files/20251030-160010_1080x.jpg?v=1761811227",
+      learnOutcomes: [
+        "Zone rotation timings & compound holds",
+        "Squad callouts, crossfire & utility usage"
+      ],
+      toolsRequired: [
+        "Gaming phone or PC/controller",
+        "Low-latency earphones/headset",
+        "Stable internet connection"
+      ],
+      ratings: [5, 5],
+      slots: [
+        { id: "slot-15-1", startTime: isoOffset(nowMs, 9 * HOUR_MS), bookedBy: null },
+        { id: "slot-15-2", startTime: isoOffset(nowMs, 2 * DAY_MS + 4 * HOUR_MS), bookedBy: null }
+      ]
+    },
+    {
+      id: "off-16",
+      title: "Free Fire Rush & Movement Mastery",
+      mentorId: "m-diya",
+      category: "Gaming",
+      level: "Beginner",
+      duration: 30,
+      creditCost: 2,
+      imageUrl: "https://in-exstatic-vivofs.vivo.com/bCy1HLzT9bUXp6Mb/IN-IQOO/threadResource/20261212/07561ad9bfa54c828791944c79ae9fc8_w1080_h643.jpg",
+      learnOutcomes: [
+        "Gloo wall speed-placement & peek angles",
+        "Close-range headshot drag & sensitivity setup"
+      ],
+      toolsRequired: [
+        "Mobile device with Free Fire installed",
+        "Custom HUD layout ready",
+        "Earphones"
+      ],
+      ratings: [5, 4],
+      slots: [
+        { id: "slot-16-1", startTime: isoOffset(nowMs, 11 * HOUR_MS), bookedBy: null },
+        { id: "slot-16-2", startTime: isoOffset(nowMs, 3 * DAY_MS + 2 * HOUR_MS), bookedBy: null }
+      ]
+    },
+    {
+      id: "off-17",
+      title: "Flute Session: Bansuri Basics & Breath Control",
+      mentorId: "m-kabir",
+      category: "Music",
+      level: "Beginner",
+      duration: 60,
+      creditCost: 4,
+      imageUrl: "https://upload.wikimedia.org/wikipedia/commons/0/02/Bansuri_bamboo_flute_23inch.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original",
+      learnOutcomes: [
+        "Steady embouchure & sustained long-note breath control",
+        "Sargam fingerings & clean octave transitions"
+      ],
+      toolsRequired: [
+        "Concert/practice flute (bansuri or C flute)",
+        "Quiet practice room",
+        "Tuner or metronome app"
+      ],
+      ratings: [5, 5],
+      slots: [
+        { id: "slot-17-1", startTime: isoOffset(nowMs, 14 * HOUR_MS), bookedBy: null },
+        { id: "slot-17-2", startTime: isoOffset(nowMs, 4 * DAY_MS + 3 * HOUR_MS), bookedBy: null }
+      ]
     }
   ];
 
@@ -341,7 +413,7 @@ export function createInitialState(nowMs = Date.now()) {
     currentMemberId: "m-aarav",
     nextBookingSeq: 1003,
     nextTxSeq: 1003,
-    nextOfferSeq: 15,
+    nextOfferSeq: 18,
     nextSlotSeq: 100,
     members,
     offers,

@@ -12,6 +12,7 @@ export const VALID_CATEGORIES = [
   "Programming",
   "Design",
   "Music",
+  "Gaming",
   "Languages",
   "Academics",
   "Career"

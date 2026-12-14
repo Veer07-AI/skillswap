@@ -21,7 +21,7 @@ import {
   rateBooking
 } from "./engine.js";
 
-const STORAGE_KEY = "skillswap_state_v2";
+const STORAGE_KEY = "skillswap_state_v3";
 const THEME_KEY = "skillswap_theme_v1";
 
 let state;
@@ -46,6 +46,7 @@ const CATEGORY_IMAGES = {
   Programming: "https://images.unsplash.com/photo-1487058792275-0ad4aaf24ca7?auto=format&fit=crop&w=700&q=80",
   Design: "https://images.unsplash.com/photo-1659893982132-e8eb8f92048f?auto=format&fit=crop&w=700&q=80",
   Music: "https://images.unsplash.com/photo-1647583293447-5a76fa530d55?auto=format&fit=crop&w=700&q=80",
+  Gaming: "https://www.hexcal.com/cdn/shop/files/20251030-160010_1080x.jpg?v=1761811227",
   Languages: "https://images.unsplash.com/photo-1478104718532-efe04cc3ff7f?auto=format&fit=crop&w=700&q=80",
   Academics: "https://images.unsplash.com/photo-1565022536102-f7645c84354a?auto=format&fit=crop&w=700&q=80",
   Career: "https://images.unsplash.com/photo-1567897768408-abe366f62586?auto=format&fit=crop&w=700&q=80"
@@ -55,6 +56,7 @@ const CATEGORY_SVGS = {
   Programming: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="8 7 3 12 8 17"/><polyline points="16 7 21 12 16 17"/><line x1="14" y1="5" x2="10" y2="19"/></svg>`,
   Design: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><circle cx="11" cy="11" r="2"/></svg>`,
   Music: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+  Gaming: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="5"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r="1"/><circle cx="17.5" cy="13" r="1"/></svg>`,
   Languages: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a13 13 0 010 18M12 3a13 13 0 000 18"/></svg>`,
   Academics: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7l10-4 10 4-10 4-10-4z"/><path d="M6 10v5c0 2 2.7 4 6 4s6-2 6-4v-5"/></svg>`,
   Career: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>`
@@ -74,6 +76,7 @@ const CATEGORY_DEFAULTS = {
   Programming: { learn: ["Core syntax & problem solving", "Hands-on debugging walkthrough"], tools: ["Code Editor", "Terminal"] },
   Design: { learn: ["Layout hierarchy & spacing", "Interactive prototyping"], tools: ["Figma", "Modern Browser"] },
   Music: { learn: ["Technique & rhythm drills", "Live chord progression practice"], tools: ["Instrument", "Metronome"] },
+  Gaming: { learn: ["Tactical positioning & team comms", "Mechanical drills & HUD tuning"], tools: ["Gaming Device", "Headset"] },
   Languages: { learn: ["Everyday conversation phrases", "Pronunciation & listening"], tools: ["Mic / Headset", "Notebook"] },
   Academics: { learn: ["Concept intuition & proofs", "Worked exam problems"], tools: ["Notebook", "Calculator"] },
   Career: { learn: ["Portfolio & resume structure", "Actionable peer feedback"], tools: ["Resume PDF", "Portfolio Link"] }
