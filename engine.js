@@ -195,6 +195,7 @@ export function bookSlot(state, { memberId, offerId, slotId, nowMs = Date.now() 
     amount: -offer.creditCost,
     bookingId,
     description: `Booked: ${offer.title}`,
+    ruleNote: "Booked slot — credits deducted immediately",
     createdAt
   });
 
@@ -239,13 +240,18 @@ export function cancelBooking(state, { memberId, bookingId, nowMs = Date.now() }
 
   const txId = `TX-${next.nextTxSeq++}`;
   const ruleLabel = isFullRefund ? "100% refund (>=2h notice)" : "50% refund (<2h notice)";
+  const ruleNote = isFullRefund
+    ? `Cancelled >= 2h before start: 100% refunded (${refundAmount} cr)`
+    : `Cancelled < 2h before start: 50% of ${booking.credits} cr rounded down = ${refundAmount} cr`;
   next.ledger.push({
     id: txId,
     memberId,
     type: "refund",
+    refundKind: isFullRefund ? "full" : "partial",
     amount: refundAmount,
     bookingId,
     description: `Cancelled (${ruleLabel}): ${booking.skillTitle}`,
+    ruleNote,
     createdAt: new Date(nowMs).toISOString()
   });
 
@@ -291,6 +297,7 @@ export function completeBooking(state, { mentorId, bookingId, nowMs = Date.now()
     amount: booking.credits,
     bookingId,
     description: `Completed teaching: ${booking.skillTitle}`,
+    ruleNote: "Completed after start time — credits transferred to mentor",
     createdAt: new Date(nowMs).toISOString()
   });
 

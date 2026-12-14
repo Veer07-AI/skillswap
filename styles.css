@@ -344,6 +344,51 @@ main {
   margin-bottom: 18px;
 }
 
+.tx-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.tx-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tx-pill {
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tx-pill:hover {
+  border-color: var(--primary);
+  color: var(--text);
+}
+
+.tx-pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #03150e;
+  font-weight: 700;
+}
+
+.tx-rule-note {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
 /* Controls & Inputs */
 select,
 input[type="text"],

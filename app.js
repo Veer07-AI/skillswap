@@ -25,6 +25,7 @@ let state;
 let activeTab = "marketplace";
 let modalOfferId = null;
 let draftSlots = [];
+let walletFilter = "all";
 
 state = loadState();
 
@@ -338,6 +339,41 @@ function renderMarketplace(root) {
   });
 }
 
+function getTxDisplayMeta(tx) {
+  if (tx.type === "booking") {
+    return {
+      label: "Booking",
+      badgeCls: "badge-danger",
+      ruleNote: tx.ruleNote || "Booked slot — credits deducted immediately"
+    };
+  }
+  if (tx.type === "earning") {
+    return {
+      label: "Mentor Earning",
+      badgeCls: "badge-success",
+      ruleNote: tx.ruleNote || "Completed after start time — credits transferred to mentor"
+    };
+  }
+  if (tx.type === "refund") {
+    const isPartial =
+      tx.refundKind === "partial" || String(tx.description || "").includes("50%");
+    return {
+      label: isPartial ? "Partial Refund (50%)" : "Full Refund (100%)",
+      badgeCls: isPartial ? "badge-warning" : "badge-success",
+      ruleNote:
+        tx.ruleNote ||
+        (isPartial
+          ? "Cancelled < 2h before start: 50% rounded down"
+          : "Cancelled >= 2h before start: 100% refunded")
+    };
+  }
+  return {
+    label: tx.type,
+    badgeCls: "badge",
+    ruleNote: tx.ruleNote || ""
+  };
+}
+
 function renderWallet(root) {
   const member = getMember(state, state.currentMemberId);
   const ledger = getMemberLedger(state, member.id);
@@ -345,33 +381,47 @@ function renderWallet(root) {
   const balance = getMemberBalance(state, member.id);
   const reconciled = member.startingCredits + netChange === balance;
 
+  const counts = {
+    all: ledger.length,
+    booking: ledger.filter((t) => t.type === "booking").length,
+    refund: ledger.filter((t) => t.type === "refund").length,
+    earning: ledger.filter((t) => t.type === "earning").length
+  };
+
+  const filteredLedger =
+    walletFilter === "all"
+      ? ledger
+      : ledger.filter((tx) => tx.type === walletFilter);
+
   const rowsHtml =
-    ledger.length === 0
-      ? `<div class="empty-state">No transactions yet. Book a session or complete teaching a session to see entries here.</div>`
+    filteredLedger.length === 0
+      ? `<div class="empty-state">No ${walletFilter === "all" ? "" : `${walletFilter} `}transactions yet. Book a session, cancel one, or complete teaching a session to see entries here.</div>`
       : `<div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Date</th>
+                <th>Timestamp</th>
                 <th>Type</th>
                 <th>Session / Booking ID</th>
-                <th>Description</th>
-                <th>Amount</th>
+                <th>Details &amp; Rule Note</th>
+                <th>Credit Delta</th>
               </tr>
             </thead>
             <tbody>
-              ${ledger
+              ${filteredLedger
                 .map((tx) => {
                   const sign = tx.amount > 0 ? `+${tx.amount}` : `${tx.amount}`;
                   const cls = tx.amount >= 0 ? "amt-pos" : "amt-neg";
-                  const typeBadgeCls =
-                    tx.type === "booking" ? "badge-danger" : "badge-success";
+                  const meta = getTxDisplayMeta(tx);
                   return `
                   <tr>
                     <td>${escapeHtml(formatDateTime(tx.createdAt))}</td>
-                    <td><span class="badge ${typeBadgeCls}">${escapeHtml(tx.type)}</span></td>
+                    <td><span class="badge ${meta.badgeCls}">${escapeHtml(meta.label)}</span></td>
                     <td><code>${escapeHtml(tx.bookingId || "—")}</code></td>
-                    <td>${escapeHtml(tx.description)}</td>
+                    <td>
+                      <div style="font-weight: 600;">${escapeHtml(tx.description)}</div>
+                      <div class="tx-rule-note">${escapeHtml(meta.ruleNote)}</div>
+                    </td>
                     <td class="${cls}">${sign} cr</td>
                   </tr>`;
                 })
@@ -397,7 +447,7 @@ function renderWallet(root) {
     <div class="stats-grid">
       <div class="stat-card">
         <div class="stat-label">${ICONS.coin} Current Balance</div>
-        <div class="stat-value" style="color: var(--primary);">${balance} credits</div>
+        <div class="stat-value" style="color: var(--accent);">${balance} credits</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">Starting Credits</div>
@@ -409,15 +459,30 @@ function renderWallet(root) {
       </div>
       <div class="stat-card">
         <div class="stat-label">${ICONS.check} Ledger Reconciliation</div>
-        <div class="stat-value" style="font-size: 1.05rem; color: var(--success);">
-          ${reconciled ? "Verified (Exact Match)" : "Mismatch"}
+        <div class="stat-value" style="font-size: 0.98rem; color: var(--success);">
+          ${reconciled ? `10 + (${netChange >= 0 ? `+${netChange}` : netChange}) = ${balance} ✓` : "Mismatch"}
         </div>
       </div>
     </div>
 
-    <h3 class="section-title" style="font-size: 1rem; margin-bottom: 10px;">Transaction Ledger (${ledger.length})</h3>
+    <div class="tx-filter-bar">
+      <h3 class="section-title" style="font-size: 1rem;">Transaction &amp; Refund History</h3>
+      <div class="tx-filter-pills" role="group" aria-label="Filter transactions by type">
+        <button type="button" class="tx-pill ${walletFilter === "all" ? "active" : ""}" data-tx-filter="all">All (${counts.all})</button>
+        <button type="button" class="tx-pill ${walletFilter === "booking" ? "active" : ""}" data-tx-filter="booking">Bookings (${counts.booking})</button>
+        <button type="button" class="tx-pill ${walletFilter === "refund" ? "active" : ""}" data-tx-filter="refund">Refunds (${counts.refund})</button>
+        <button type="button" class="tx-pill ${walletFilter === "earning" ? "active" : ""}" data-tx-filter="earning">Earnings (${counts.earning})</button>
+      </div>
+    </div>
     ${rowsHtml}
   `;
+
+  root.querySelectorAll("[data-tx-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      walletFilter = btn.dataset.txFilter;
+      renderWallet(root);
+    });
+  });
 
   document.getElementById("exportCsvBtn").addEventListener("click", () => {
     const csv = exportLedgerCsv(state, member.id);
