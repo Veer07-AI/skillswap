@@ -35,6 +35,42 @@ const filters = {
   sortBy: "rating-desc"
 };
 
+const CATEGORY_IMAGES = {
+  Programming: "https://images.unsplash.com/photo-1487058792275-0ad4aaf24ca7?auto=format&fit=crop&w=700&q=80",
+  Design: "https://images.unsplash.com/photo-1659893982132-e8eb8f92048f?auto=format&fit=crop&w=700&q=80",
+  Music: "https://images.unsplash.com/photo-1647583293447-5a76fa530d55?auto=format&fit=crop&w=700&q=80",
+  Languages: "https://images.unsplash.com/photo-1478104718532-efe04cc3ff7f?auto=format&fit=crop&w=700&q=80",
+  Academics: "https://images.unsplash.com/photo-1565022536102-f7645c84354a?auto=format&fit=crop&w=700&q=80",
+  Career: "https://images.unsplash.com/photo-1567897768408-abe366f62586?auto=format&fit=crop&w=700&q=80"
+};
+
+const CATEGORY_SVGS = {
+  Programming: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="8 7 3 12 8 17"/><polyline points="16 7 21 12 16 17"/><line x1="14" y1="5" x2="10" y2="19"/></svg>`,
+  Design: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><circle cx="11" cy="11" r="2"/></svg>`,
+  Music: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+  Languages: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a13 13 0 010 18M12 3a13 13 0 000 18"/></svg>`,
+  Academics: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7l10-4 10 4-10 4-10-4z"/><path d="M6 10v5c0 2 2.7 4 6 4s6-2 6-4v-5"/></svg>`,
+  Career: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>`
+};
+
+const ICONS = {
+  clock: `<svg class="inline-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 5.5v4.8l3 1.7"/></svg>`,
+  coin: `<svg class="inline-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 6v8M7.8 8.2c0-.9 1-1.5 2.2-1.5s2.2.6 2.2 1.5-1 1.5-2.2 1.5-2.2.6-2.2 1.5 1 1.5 2.2 1.5 2.2-.6 2.2-1.5"/></svg>`,
+  star: `<svg class="inline-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 2.5l2.3 4.7 5.2.8-3.8 3.7.9 5.2L10 14.4l-4.6 2.5.9-5.2L2.5 8l5.2-.8L10 2.5z"/></svg>`,
+  calendar: `<svg class="inline-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M7 2.5v3M13 2.5v3M3 8.5h14"/></svg>`,
+  check: `<svg class="inline-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M6.8 10.2l2.1 2.1 4.3-4.5"/></svg>`,
+  alert: `<svg class="inline-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 6.2v4.3M10 13.5h.01"/></svg>`
+};
+
+function getOfferImage(offer) {
+  return offer.imageUrl || CATEGORY_IMAGES[offer.category] || CATEGORY_IMAGES.Programming;
+}
+
+function getCategorySvg(category, cls = "") {
+  const svg = CATEGORY_SVGS[category] || CATEGORY_SVGS.Programming;
+  return cls ? svg.replace("<svg ", `<svg class="${cls}" `) : svg;
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -55,32 +91,6 @@ function loadState() {
 function saveState(nextState) {
   state = nextState;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
-}
-
-const CATEGORY_IMAGES = {
-  Programming: "https://images.unsplash.com/photo-1487058792275-0ad4aaf24ca7?auto=format&fit=crop&w=700&q=80",
-  Design: "https://images.unsplash.com/photo-1659893982132-e8eb8f92048f?auto=format&fit=crop&w=700&q=80",
-  Music: "https://images.unsplash.com/photo-1647583293447-5a76fa530d55?auto=format&fit=crop&w=700&q=80",
-  Languages: "https://images.unsplash.com/photo-1478104718532-efe04cc3ff7f?auto=format&fit=crop&w=700&q=80",
-  Academics: "https://images.unsplash.com/photo-1565022536102-f7645c84354a?auto=format&fit=crop&w=700&q=80",
-  Career: "https://images.unsplash.com/photo-1567897768408-abe366f62586?auto=format&fit=crop&w=700&q=80"
-};
-
-function getOfferImage(offer) {
-  return offer.imageUrl || CATEGORY_IMAGES[offer.category] || CATEGORY_IMAGES.Programming;
-}
-
-const CATEGORY_SVGS = {
-  Programming: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="12" width="48" height="40" rx="6" opacity="0.35"/><path d="M24 26l-7 6 7 6M40 26l7 6-7 6M34 22l-4 20"/></svg>`,
-  Design: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="26" r="10" opacity="0.35"/><rect x="30" y="24" width="22" height="22" rx="5"/><path d="M16 46l12-12"/></svg>`,
-  Music: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 44V18l24-4v26"/><circle cx="19" cy="45" r="5"/><circle cx="43" cy="41" r="5"/><path d="M10 30c3-4 6 4 9 0" opacity="0.4"/></svg>`,
-  Languages: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="10" y="14" width="32" height="24" rx="6"/><path d="M18 38l-4 8 9-4" opacity="0.5"/><rect x="26" y="28" width="28" height="20" rx="6" opacity="0.45"/><path d="M20 26h12M26 20v12"/></svg>`,
-  Academics: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18c8-3 14-1 20 3 6-4 12-6 20-3v28c-8-3-14-1-20 3-6-4-12-6-20-3V18z"/><path d="M32 21v28" opacity="0.5"/></svg>`,
-  Career: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="10" y="20" width="44" height="30" rx="6"/><path d="M24 20v-4a4 4 0 014-4h8a4 4 0 014 4v4"/><path d="M18 36l10-6 8 5 10-8" opacity="0.6"/></svg>`
-};
-
-function getCategorySvg(category) {
-  return CATEGORY_SVGS[category] || CATEGORY_SVGS.Programming;
 }
 
 function escapeHtml(str) {
@@ -114,13 +124,6 @@ function showToast(message, type = "success") {
   }, 5000);
 }
 
-const TAB_TITLES = {
-  marketplace: "Skill Marketplace",
-  wallet: "Credit Wallet",
-  sessions: "My Sessions",
-  mentor: "Mentor Desk"
-};
-
 function renderHeader() {
   const select = document.getElementById("memberSelect");
   select.innerHTML = state.members
@@ -133,9 +136,8 @@ function renderHeader() {
 
   const balance = getMemberBalance(state, state.currentMemberId);
   const activeCount = getActiveBookingsForMember(state, state.currentMemberId).length;
-  document.getElementById("headerCreditsPill").textContent = `${balance} credits`;
-  document.getElementById("headerActivePill").textContent = `${activeCount}/3 active`;
-  document.getElementById("pageTitle").textContent = TAB_TITLES[activeTab] || "SkillSwap";
+  document.getElementById("headerBalancePill").textContent =
+    `${balance} credits · ${activeCount}/3 active`;
 
   document.querySelectorAll(".nav-tab").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.tab === activeTab);
@@ -152,9 +154,8 @@ function renderMarketplace(root) {
     recommended.length > 0
       ? `
       <div class="rec-strip">
-        <div class="rec-header">
-          <span style="font-weight: 700; font-size: 0.9rem;">Recommended for You</span>
-          <span style="font-size: 0.78rem; color: var(--muted);">Based on your activity</span>
+        <div style="font-weight: 700; font-size: 0.94rem; display: flex; align-items: center; gap: 6px;">
+          <span style="color: var(--accent);">${ICONS.star}</span> Recommended for You
         </div>
         <div class="rec-grid">
           ${recommended
@@ -162,10 +163,10 @@ function renderMarketplace(root) {
               (o) => `
             <div class="rec-item">
               <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-                <div class="cat-icon-mini">${getCategorySvg(o.category)}</div>
+                <div class="cat-icon-badge">${getCategorySvg(o.category)}</div>
                 <div style="min-width: 0;">
-                  <div style="font-weight: 700; font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(o.title)}</div>
-                  <div style="font-size: 0.76rem; color: var(--muted);">${escapeHtml(o.mentorName)} · ${o.creditCost} cr · ★ ${o.averageRating || "New"}</div>
+                  <div style="font-weight: 700; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(o.title)}</div>
+                  <div style="font-size: 0.78rem; color: var(--muted);">${escapeHtml(o.mentorName)} · ${o.creditCost} cr · ★ ${o.averageRating || "New"}</div>
                 </div>
               </div>
               <button type="button" class="btn btn-sm btn-primary" data-open-offer="${o.id}">View</button>
@@ -184,7 +185,7 @@ function renderMarketplace(root) {
             .map((o) => {
               const isOwn = o.mentorId === memberId;
               const ratingLabel =
-                o.ratingCount > 0 ? `★ ${o.averageRating} (${o.ratingCount})` : "No ratings yet";
+                o.ratingCount > 0 ? `${o.averageRating} (${o.ratingCount})` : "New";
               const slotBadge = o.isFullyBooked
                 ? `<span class="badge badge-danger">Fully Booked</span>`
                 : `<span class="badge badge-success">${o.openSlotsCount} open slot${o.openSlotsCount === 1 ? "" : "s"}</span>`;
@@ -206,22 +207,24 @@ function renderMarketplace(root) {
                   />
                   <div class="offer-photo-scrim"></div>
                   <div class="offer-photo-badges">
-                    <span class="badge badge-primary">${escapeHtml(o.category)}</span>
+                    <span class="badge badge-primary">${getCategorySvg(o.category, "inline-icon")} ${escapeHtml(o.category)}</span>
                     ${slotBadge}
                   </div>
                 </div>
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
                   <h3 class="offer-title">${escapeHtml(o.title)}</h3>
-                  ${isOwn ? `<span class="badge badge-warning">Your Offer</span>` : ""}
+                  ${isOwn ? `<span class="badge badge-accent">Your Offer</span>` : ""}
                 </div>
-                <div class="offer-meta-line">
-                  <span>Mentor: <strong style="color: var(--text);">${escapeHtml(o.mentorName)}</strong></span>
-                  <span>· ${escapeHtml(o.level)}</span>
-                  <span>· ${o.duration} min</span>
-                  <span>· ${ratingLabel}</span>
+                <div class="offer-meta">
+                  <span class="meta-pill">Mentor: <strong style="color: var(--text);">${escapeHtml(o.mentorName)}</strong></span>
+                  <span class="meta-pill">Level: <strong style="color: var(--text);">${escapeHtml(o.level)}</strong></span>
+                  <span class="meta-pill">${ICONS.clock} <strong style="color: var(--text);">${o.duration} min</strong></span>
+                  <span class="meta-pill" style="color: var(--warning);">${ICONS.star} <strong style="color: var(--text);">${ratingLabel}</strong></span>
                 </div>
                 <div class="card-footer">
-                  <span style="font-weight: 800; font-size: 0.98rem;">${o.creditCost} credit${o.creditCost === 1 ? "" : "s"}</span>
+                  <span style="font-weight: 800; font-size: 1rem; color: var(--primary); display: inline-flex; align-items: center; gap: 5px;">
+                    ${ICONS.coin} ${o.creditCost} credit${o.creditCost === 1 ? "" : "s"}
+                  </span>
                   <button
                     type="button"
                     class="btn ${isOwn || o.isFullyBooked ? "" : "btn-primary"}"
@@ -337,14 +340,14 @@ function renderWallet(root) {
 
   root.innerHTML = `
     <div class="section-head">
-      <h2 class="section-title">Credit Wallet — ${escapeHtml(member.name)}</h2>
+      <h2 class="section-title">${ICONS.coin} Credit Wallet — ${escapeHtml(member.name)}</h2>
       <button type="button" class="btn btn-sm" id="exportCsvBtn">Export Ledger CSV</button>
     </div>
 
     <div class="stats-grid">
       <div class="stat-card">
-        <div class="stat-label">Current Balance</div>
-        <div class="stat-value">${balance} credits</div>
+        <div class="stat-label">${ICONS.coin} Current Balance</div>
+        <div class="stat-value" style="color: var(--primary);">${balance} credits</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">Starting Credits</div>
@@ -355,7 +358,7 @@ function renderWallet(root) {
         <div class="stat-value">${netChange >= 0 ? `+${netChange}` : netChange} credits</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Ledger Reconciliation</div>
+        <div class="stat-label">${ICONS.check} Ledger Reconciliation</div>
         <div class="stat-value" style="font-size: 1.05rem; color: var(--success);">
           ${reconciled ? "Verified (Exact Match)" : "Mismatch"}
         </div>
@@ -390,7 +393,7 @@ function renderSessions(root) {
 
   if (myBookings.length === 0) {
     root.innerHTML = `
-      <div class="section-head"><h2 class="section-title">My Sessions</h2></div>
+      <div class="section-head"><h2 class="section-title">${ICONS.calendar} My Sessions</h2></div>
       <div class="empty-state">
         You haven't booked any sessions yet. Visit the <strong>Skill Marketplace</strong> to book your first session!
       </div>`;
@@ -399,7 +402,7 @@ function renderSessions(root) {
 
   root.innerHTML = `
     <div class="section-head">
-      <h2 class="section-title">My Sessions (${myBookings.length})</h2>
+      <h2 class="section-title">${ICONS.calendar} My Sessions (${myBookings.length})</h2>
     </div>
     <div class="table-wrap">
       <table>
@@ -425,7 +428,7 @@ function renderSessions(root) {
                 b.status === "Booked"
                   ? `<span class="badge badge-primary">Booked</span>`
                   : b.status === "Completed"
-                  ? `<span class="badge badge-success">Completed</span>`
+                  ? `<span class="badge badge-success">${ICONS.check} Completed</span>`
                   : `<span class="badge badge-danger">Cancelled</span>`;
 
               let actionHtml = `<span style="color: var(--muted); font-size: 0.82rem;">No actions</span>`;
@@ -448,7 +451,7 @@ function renderSessions(root) {
                       <button type="button" class="btn btn-sm btn-primary" data-rate-btn="${b.id}">Rate</button>
                     </div>`;
                 } else {
-                  actionHtml = `<span class="badge badge-warning">Rated ${b.rating}/5 ★</span>`;
+                  actionHtml = `<span class="badge badge-warning">${ICONS.star} Rated ${b.rating}/5</span>`;
                 }
               }
 
@@ -457,7 +460,7 @@ function renderSessions(root) {
                 <td><code>${escapeHtml(b.id)}</code></td>
                 <td><strong>${escapeHtml(b.skillTitle)}</strong></td>
                 <td>${escapeHtml(mentor ? mentor.name : "Unknown")}</td>
-                <td>${escapeHtml(formatDateTime(b.startTime))} (${b.duration}m)</td>
+                <td>${ICONS.clock} ${escapeHtml(formatDateTime(b.startTime))} (${b.duration}m)</td>
                 <td>${b.credits} cr</td>
                 <td>${statusBadge}</td>
                 <td>${actionHtml}</td>
@@ -546,18 +549,18 @@ function renderMentorDesk(root) {
                     b.status === "Booked"
                       ? `<span class="badge badge-primary">Booked</span>`
                       : b.status === "Completed"
-                      ? `<span class="badge badge-success">Completed</span>`
+                      ? `<span class="badge badge-success">${ICONS.check} Completed</span>`
                       : `<span class="badge badge-danger">Cancelled</span>`;
                   const actionHtml =
                     b.status === "Booked"
-                      ? `<button type="button" class="btn btn-sm btn-success" data-complete-booking="${b.id}">Mark Completed</button>`
+                      ? `<button type="button" class="btn btn-sm btn-success" data-complete-booking="${b.id}">${ICONS.check} Mark Completed</button>`
                       : `<span style="color: var(--muted); font-size: 0.82rem;">—</span>`;
                   return `
                   <tr>
                     <td><code>${escapeHtml(b.id)}</code></td>
                     <td><strong>${escapeHtml(b.skillTitle)}</strong></td>
                     <td>${escapeHtml(learner ? learner.name : "Unknown")}</td>
-                    <td>${escapeHtml(formatDateTime(b.startTime))}</td>
+                    <td>${ICONS.clock} ${escapeHtml(formatDateTime(b.startTime))}</td>
                     <td>${b.credits} cr</td>
                     <td>${statusBadge}</td>
                     <td>${actionHtml}</td>
@@ -688,17 +691,17 @@ function renderMentorDesk(root) {
     const errBox = document.getElementById("offerFormError");
     errBox.innerHTML = "";
     if (!raw) {
-      errBox.innerHTML = `<div class="inline-error">Please pick a date and time first.</div>`;
+      errBox.innerHTML = `<div class="inline-error">${ICONS.alert} Please pick a date and time first.</div>`;
       return;
     }
     const ms = new Date(raw).getTime();
     if (Number.isNaN(ms) || ms <= Date.now()) {
-      errBox.innerHTML = `<div class="inline-error">Time slot must be in the future.</div>`;
+      errBox.innerHTML = `<div class="inline-error">${ICONS.alert} Time slot must be in the future.</div>`;
       return;
     }
     const iso = new Date(ms).toISOString();
     if (draftSlots.includes(iso)) {
-      errBox.innerHTML = `<div class="inline-error">That time slot is already added.</div>`;
+      errBox.innerHTML = `<div class="inline-error">${ICONS.alert} That time slot is already added.</div>`;
       return;
     }
     draftSlots.push(iso);
@@ -719,7 +722,7 @@ function renderMentorDesk(root) {
     });
     const errBox = document.getElementById("offerFormError");
     if (!res.ok) {
-      errBox.innerHTML = `<div class="inline-error">${escapeHtml(res.error)}</div>`;
+      errBox.innerHTML = `<div class="inline-error">${ICONS.alert} ${escapeHtml(res.error)}</div>`;
       showToast(res.error, "error");
       return;
     }
@@ -752,11 +755,10 @@ function openBookingModal(offerId, feedbackHtml = "") {
   const offer = state.offers.find((o) => o.id === offerId);
   if (!offer) return;
   const mentor = getMember(state, offer.mentorId);
-  const nowMs = Date.now();
-
   const activeMember = getMember(state, state.currentMemberId);
   const memberBalance = getMemberBalance(state, state.currentMemberId);
   const activeBookingsCount = getActiveBookingsForMember(state, state.currentMemberId).length;
+  const nowMs = Date.now();
 
   document.getElementById("bookingModalTitle").textContent = offer.title;
   document.getElementById("bookingModalSub").textContent =
@@ -784,7 +786,7 @@ function openBookingModal(offerId, feedbackHtml = "") {
       return `
       <div class="slot-row">
         <div>
-          <div style="font-weight: 600;">${escapeHtml(formatDateTime(slot.startTime))}</div>
+          <div style="font-weight: 600;">${ICONS.clock} ${escapeHtml(formatDateTime(slot.startTime))}</div>
           <span class="badge ${badgeCls}" style="margin-top: 4px;">${statusText}</span>
         </div>
         <button
@@ -808,7 +810,7 @@ function openBookingModal(offerId, feedbackHtml = "") {
         showToast(res.error, "error");
         openBookingModal(
           offer.id,
-          `<div class="inline-error">${escapeHtml(res.error)}</div>`
+          `<div class="inline-error">${ICONS.alert} ${escapeHtml(res.error)}</div>`
         );
         return;
       }
@@ -818,7 +820,7 @@ function openBookingModal(offerId, feedbackHtml = "") {
       openBookingModal(
         offer.id,
         `<div class="inline-success">
-          <strong>Booking Confirmed!</strong> ID: <code>${escapeHtml(res.booking.id)}</code> · -${res.booking.credits} credit(s) deducted.
+          ${ICONS.check} <span><strong>Booking Confirmed!</strong> ID: <code>${escapeHtml(res.booking.id)}</code> · -${res.booking.credits} credit(s) deducted.</span>
         </div>`
       );
     });
@@ -852,27 +854,8 @@ document.getElementById("memberSelect").addEventListener("change", (e) => {
 document.querySelectorAll(".nav-tab").forEach((btn) => {
   btn.addEventListener("click", () => {
     activeTab = btn.dataset.tab;
-    document.getElementById("sidebar").classList.remove("open");
     render();
   });
-});
-
-document.getElementById("mobileMenuBtn").addEventListener("click", () => {
-  document.getElementById("sidebar").classList.toggle("open");
-});
-
-const rulesToggleBtn = document.getElementById("rulesToggleBtn");
-const rulesPopover = document.getElementById("rulesPopover");
-rulesToggleBtn.addEventListener("click", (e) => {
-  e.stopPropagation();
-  const isHidden = rulesPopover.classList.toggle("hidden");
-  rulesToggleBtn.setAttribute("aria-expanded", String(!isHidden));
-});
-document.addEventListener("click", (e) => {
-  if (!rulesPopover.classList.contains("hidden") && !e.target.closest(".rules-dropdown-wrap")) {
-    rulesPopover.classList.add("hidden");
-    rulesToggleBtn.setAttribute("aria-expanded", "false");
-  }
 });
 
 document.getElementById("resetDemoBtn").addEventListener("click", () => {
@@ -891,70 +874,19 @@ document.getElementById("toastCloseBtn").addEventListener("click", () => {
   document.getElementById("toast").classList.add("hidden");
 });
 
-// Theme toggle
+// Theme toggle (defaults to bright daylight palette)
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
   document.getElementById("themeToggleBtn").textContent =
     theme === "dark" ? "Light Mode" : "Dark Mode";
 }
-const savedTheme = localStorage.getItem(THEME_KEY) || "dark";
+const savedTheme = localStorage.getItem(THEME_KEY) || "light";
 applyTheme(savedTheme);
 document.getElementById("themeToggleBtn").addEventListener("click", () => {
   const nextTheme =
     document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
   localStorage.setItem(THEME_KEY, nextTheme);
   applyTheme(nextTheme);
-});
-
-// 3D Book Page-Turn Welcome Cover
-const WELCOME_KEY = "skillswap_welcomed";
-const bookCoverOverlay = document.getElementById("bookCoverOverlay");
-const bookPage = document.getElementById("bookPage");
-const coverContinueBtn = document.getElementById("coverContinueBtn");
-const replayCoverBtn = document.getElementById("replayCoverBtn");
-let isTurningCover = false;
-
-function unmountBookCover() {
-  bookCoverOverlay.classList.add("hidden");
-  bookCoverOverlay.classList.remove("turning");
-  isTurningCover = false;
-  sessionStorage.setItem(WELCOME_KEY, "1");
-}
-
-function openBookCover() {
-  if (isTurningCover || bookCoverOverlay.classList.contains("hidden")) return;
-  isTurningCover = true;
-  bookCoverOverlay.classList.add("turning");
-
-  const fallbackTimer = setTimeout(unmountBookCover, 950);
-  bookPage.addEventListener(
-    "transitionend",
-    (e) => {
-      if (e.propertyName === "transform") {
-        clearTimeout(fallbackTimer);
-        unmountBookCover();
-      }
-    },
-    { once: true }
-  );
-}
-
-if (sessionStorage.getItem(WELCOME_KEY) === "1") {
-  bookCoverOverlay.classList.add("hidden");
-}
-
-coverContinueBtn.addEventListener("click", openBookCover);
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !bookCoverOverlay.classList.contains("hidden")) {
-    e.preventDefault();
-    openBookCover();
-  }
-});
-
-replayCoverBtn.addEventListener("click", () => {
-  sessionStorage.removeItem(WELCOME_KEY);
-  bookCoverOverlay.classList.remove("turning", "hidden");
-  isTurningCover = false;
 });
 
 render();
