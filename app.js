@@ -7,6 +7,7 @@ import {
   cancelBooking,
   completeBooking,
   createOffer,
+  deleteOffer,
   exportLedgerCsv,
   filterAndSortOffers,
   getActiveBookingsForMember,
@@ -14,6 +15,7 @@ import {
   getMemberBalance,
   getMemberLedger,
   getMentorLeaderboard,
+  getOfferStats,
   getRecommendedOffers,
   rateBooking
 } from "./engine.js";
@@ -26,6 +28,8 @@ let activeTab = "marketplace";
 let modalOfferId = null;
 let draftSlots = [];
 let walletFilter = "all";
+let showMyCreatedCourses = false;
+let confirmDeleteOfferId = null;
 
 state = loadState();
 
@@ -129,6 +133,44 @@ function formatDateTime(iso) {
     day: "numeric",
     hour: "numeric",
     minute: "2-digit"
+  });
+}
+
+function formatCountdown(iso, nowMs = Date.now()) {
+  const diff = new Date(iso).getTime() - nowMs;
+  if (Number.isNaN(diff) || diff <= 0) {
+    return { text: "Started", cls: "started" };
+  }
+  const totalSec = Math.floor(diff / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const hrs = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  const timePart = `${pad(hrs)}h ${pad(mins)}m ${pad(secs)}s`;
+  const text = days > 0 ? `Starts in ${days}d ${timePart}` : `Starts in ${timePart}`;
+  const cls = diff < 2 * 60 * 60 * 1000 ? "soon" : "";
+  return { text, cls };
+}
+
+function updateLiveClockAndCountdowns() {
+  const now = new Date();
+  const clockEl = document.getElementById("liveClockPill");
+  if (clockEl) {
+    const datePart = now.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    const timePart = now.toLocaleTimeString(undefined, {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+    clockEl.textContent = `${datePart} · ${timePart}`;
+  }
+
+  const nowMs = now.getTime();
+  document.querySelectorAll("[data-countdown-iso]").forEach((el) => {
+    const { text, cls } = formatCountdown(el.dataset.countdownIso, nowMs);
+    el.textContent = text;
+    el.className = `countdown-pill${cls ? ` ${cls}` : ""}`;
   });
 }
 
@@ -552,12 +594,20 @@ function renderSessions(root) {
                 }
               }
 
+              const countdownHtml =
+                b.status === "Booked"
+                  ? `<div style="margin-top: 4px;"><span class="countdown-pill" data-countdown-iso="${escapeHtml(b.startTime)}">Calculating...</span></div>`
+                  : "";
+
               return `
               <tr>
                 <td><code>${escapeHtml(b.id)}</code></td>
                 <td><strong>${escapeHtml(b.skillTitle)}</strong></td>
                 <td>${escapeHtml(mentor ? mentor.name : "Unknown")}</td>
-                <td>${ICONS.clock} ${escapeHtml(formatDateTime(b.startTime))} (${b.duration}m)</td>
+                <td>
+                  <div>${ICONS.clock} ${escapeHtml(formatDateTime(b.startTime))} (${b.duration}m)</div>
+                  ${countdownHtml}
+                </td>
                 <td>${b.credits} cr</td>
                 <td>${statusBadge}</td>
                 <td>${actionHtml}</td>
@@ -614,13 +664,49 @@ function toLocalInputValue(date) {
 }
 
 function renderMentorDesk(root) {
+  const nowMs = Date.now();
   const memberId = state.currentMemberId;
   const memberById = new Map(state.members.map((m) => [m.id, m]));
+  const myCreatedOffers = state.offers.filter((o) => o.mentorId === memberId);
   const mentorBookings = state.bookings
     .filter((b) => b.mentorId === memberId)
     .slice()
     .sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
   const leaderboard = getMentorLeaderboard(state);
+
+  const createdCoursesHtml =
+    myCreatedOffers.length === 0
+      ? `<div class="empty-state">You haven't created any courses yet. Click <strong>+ Create New Course</strong> to publish one.</div>`
+      : `<div style="display: flex; flex-direction: column; gap: 10px;">
+          ${myCreatedOffers
+            .map((o) => {
+              const stats = getOfferStats(o, nowMs);
+              const totalBookings = state.bookings.filter((b) => b.offerId === o.id).length;
+              const activeCount = state.bookings.filter(
+                (b) => b.offerId === o.id && b.status === "Booked"
+              ).length;
+              const isConfirming = confirmDeleteOfferId === o.id;
+              const deleteControls = isConfirming
+                ? `<div style="display: flex; gap: 6px; align-items: center;">
+                    <button type="button" class="btn btn-sm btn-danger" data-confirm-delete="${o.id}">Confirm Delete</button>
+                    <button type="button" class="btn btn-sm" data-cancel-delete="${o.id}">Cancel</button>
+                  </div>`
+                : `<button type="button" class="btn btn-sm btn-danger" data-request-delete="${o.id}">Delete Course</button>`;
+
+              return `
+              <div class="created-course-row">
+                <div>
+                  <div style="font-weight: 600; font-size: 0.96rem;">${escapeHtml(o.title)}</div>
+                  <div style="font-size: 0.8rem; color: var(--muted); margin-top: 3px;">
+                    ${escapeHtml(o.category)} · ${escapeHtml(o.level)} · ${o.duration} min · ${o.creditCost} cr ·
+                    ${stats.openSlotsCount} open slot(s) · ${totalBookings} booking(s)${activeCount ? ` (${activeCount} active)` : ""}
+                  </div>
+                </div>
+                ${deleteControls}
+              </div>`;
+            })
+            .join("")}
+        </div>`;
 
   const bookingsHtml =
     mentorBookings.length === 0
@@ -673,9 +759,26 @@ function renderMentorDesk(root) {
   root.innerHTML = `
     <div class="section-head">
       <h2 class="section-title">Mentor Desk</h2>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" class="btn btn-sm ${!showMyCreatedCourses ? "btn-primary" : ""}" id="showDeskWorkspaceBtn">
+          + Create &amp; Bookings
+        </button>
+        <button type="button" class="btn btn-sm ${showMyCreatedCourses ? "btn-primary" : ""}" id="toggleMyCoursesBtn">
+          My Created Courses (${myCreatedOffers.length})
+        </button>
+      </div>
     </div>
 
-    <div class="desk-grid">
+    ${
+      showMyCreatedCourses
+        ? `<section class="card" style="margin-bottom: 20px;">
+            <div class="section-head" style="margin-bottom: 8px;">
+              <h3 style="font-size: 1rem;">Courses Created by You (${myCreatedOffers.length})</h3>
+              <span style="font-size: 0.78rem; color: var(--muted);">Courses with active Booked sessions cannot be deleted until completed or cancelled.</span>
+            </div>
+            ${createdCoursesHtml}
+          </section>`
+        : `<div class="desk-grid">
       <section class="card">
         <h3 style="font-size: 1.05rem;">Create a Skill Offer</h3>
         <form id="createOfferForm">
@@ -755,8 +858,54 @@ function renderMentorDesk(root) {
           </div>
         </section>
       </div>
-    </div>
+    </div>`
+    }
   `;
+
+  document.getElementById("showDeskWorkspaceBtn").addEventListener("click", () => {
+    showMyCreatedCourses = false;
+    confirmDeleteOfferId = null;
+    renderMentorDesk(root);
+  });
+
+  document.getElementById("toggleMyCoursesBtn").addEventListener("click", () => {
+    showMyCreatedCourses = true;
+    confirmDeleteOfferId = null;
+    renderMentorDesk(root);
+  });
+
+  if (showMyCreatedCourses) {
+    root.querySelectorAll("[data-request-delete]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        confirmDeleteOfferId = btn.dataset.requestDelete;
+        renderMentorDesk(root);
+      });
+    });
+    root.querySelectorAll("[data-cancel-delete]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        confirmDeleteOfferId = null;
+        renderMentorDesk(root);
+      });
+    });
+    root.querySelectorAll("[data-confirm-delete]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const res = deleteOffer(state, {
+          mentorId: state.currentMemberId,
+          offerId: btn.dataset.confirmDelete
+        });
+        confirmDeleteOfferId = null;
+        if (!res.ok) {
+          showToast(res.error, "error");
+          renderMentorDesk(root);
+          return;
+        }
+        saveState(res.state);
+        showToast(res.message, "success");
+        render();
+      });
+    });
+    return;
+  }
 
   function renderDraftSlots() {
     const list = document.getElementById("draftSlotsList");
@@ -908,11 +1057,26 @@ function openBookingModal(offerId, feedbackHtml = "") {
     </div>
   `;
 
+  const myBookedOnOffer = state.bookings.find(
+    (b) =>
+      b.offerId === offer.id &&
+      b.learnerId === state.currentMemberId &&
+      b.status === "Booked"
+  );
+
+  const bookedCountdownBanner = myBookedOnOffer
+    ? `<div class="modal-context-bar" style="border-color: rgba(61, 214, 140, 0.35);">
+        <span>Your booked session (<code>${escapeHtml(myBookedOnOffer.id)}</code>)</span>
+        <span class="countdown-pill" data-countdown-iso="${escapeHtml(myBookedOnOffer.startTime)}">Calculating...</span>
+      </div>`
+    : "";
+
   document.getElementById("bookingModalFeedback").innerHTML = `
     <div class="modal-context-bar">
       <span>Booking as: <strong>${escapeHtml(activeMember ? activeMember.name : "")}</strong></span>
       <span>Balance: <strong>${memberBalance} cr</strong> · Active: <strong>${activeBookingsCount}/3</strong></span>
     </div>
+    ${bookedCountdownBanner}
     ${feedbackHtml}
   `;
 
@@ -928,11 +1092,17 @@ function openBookingModal(offerId, feedbackHtml = "") {
         ? "Past Slot"
         : "Available";
       const badgeCls = isTaken || isPast ? "badge-danger" : "badge-success";
+      const slotCountdown = !isPast
+        ? `<span class="countdown-pill" data-countdown-iso="${escapeHtml(slot.startTime)}">Calculating...</span>`
+        : "";
       return `
       <div class="slot-row">
         <div>
           <div style="font-weight: 600;">${ICONS.clock} ${escapeHtml(formatDateTime(slot.startTime))}</div>
-          <span class="badge ${badgeCls}" style="margin-top: 4px;">${statusText}</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; align-items: center;">
+            <span class="badge ${badgeCls}">${statusText}</span>
+            ${slotCountdown}
+          </div>
         </div>
         <button
           type="button"
@@ -942,6 +1112,8 @@ function openBookingModal(offerId, feedbackHtml = "") {
       </div>`;
     })
     .join("");
+
+  updateLiveClockAndCountdowns();
 
   slotsEl.querySelectorAll("[data-book-slot]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1006,6 +1178,7 @@ function render() {
   else if (activeTab === "wallet") renderWallet(root);
   else if (activeTab === "sessions") renderSessions(root);
   else if (activeTab === "mentor") renderMentorDesk(root);
+  updateLiveClockAndCountdowns();
 }
 
 // Global event wiring
@@ -1050,7 +1223,6 @@ function goToMarketplace() {
   document.getElementById("viewRoot").scrollIntoView({ behavior: "smooth" });
 }
 
-document.getElementById("announcementExploreBtn").addEventListener("click", goToMarketplace);
 document.getElementById("heroBrowseBtn").addEventListener("click", goToMarketplace);
 
 document.getElementById("heroCreateOfferBtn").addEventListener("click", () => {
@@ -1073,3 +1245,4 @@ document.addEventListener("keydown", (e) => {
 });
 
 render();
+setInterval(updateLiveClockAndCountdowns, 1000);

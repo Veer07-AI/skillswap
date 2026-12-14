@@ -10,16 +10,6 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <!-- Top Announcement Strip -->
-  <div class="announcement-bar">
-    <div class="container announcement-inner">
-      <span class="announcement-text">
-        <strong>SkillSwap Time-Credit Protocol</strong> · 10 starting credits · Every booking, refund &amp; completion verified in your ledger
-      </span>
-      <button type="button" class="announcement-link" id="announcementExploreBtn">Explore Marketplace →</button>
-    </div>
-  </div>
-
   <!-- Spacious Main Header -->
   <header class="site-header">
     <div class="container header-bar">
@@ -41,6 +31,7 @@
       </nav>
 
       <div class="header-right">
+        <span class="live-clock-pill" id="liveClockPill" aria-live="off">--:--:--</span>
         <select id="memberSelect" aria-label="Switch active demo member"></select>
         <button type="button" class="btn btn-sm btn-ghost" id="resetDemoBtn">Reset Demo</button>
         <span class="roll-badge" id="rollNumberBadge">Roll No: 2601010056</span>

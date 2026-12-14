@@ -413,6 +413,33 @@ export function createOffer(
   };
 }
 
+export function deleteOffer(state, { mentorId, offerId }) {
+  const offer = state.offers.find((o) => o.id === offerId);
+  if (!offer) return { ok: false, error: "Course offer not found." };
+  if (offer.mentorId !== mentorId) {
+    return { ok: false, error: "Only the mentor who created this course can delete it." };
+  }
+
+  const activeBookings = state.bookings.filter(
+    (b) => b.offerId === offerId && b.status === "Booked"
+  );
+  if (activeBookings.length > 0) {
+    return {
+      ok: false,
+      error: `Cannot delete "${offer.title}": it has ${activeBookings.length} active Booked session(s). Complete or cancel them first.`
+    };
+  }
+
+  const next = cloneState(state);
+  next.offers = next.offers.filter((o) => o.id !== offerId);
+
+  return {
+    ok: true,
+    state: next,
+    message: `Course "${offer.title}" deleted.`
+  };
+}
+
 export function getRecommendedOffers(state, memberId, nowMs = Date.now()) {
   const memberOfferIds = new Set(
     state.bookings.filter((b) => b.learnerId === memberId).map((b) => b.offerId)

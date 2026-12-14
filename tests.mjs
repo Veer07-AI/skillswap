@@ -5,6 +5,7 @@ import {
   cancelBooking,
   completeBooking,
   createOffer,
+  deleteOffer,
   exportLedgerCsv,
   filterAndSortOffers,
   getMemberBalance,
@@ -264,5 +265,28 @@ assert.equal(filtered[0].title, "TypeScript Generics");
 // CSV export check
 const csv = exportLedgerCsv(state, "m-kabir");
 assert.match(csv, /^Transaction ID,Date,Type,Amount,Booking ID,Description/);
+
+// Delete course checks
+const resDelWrongMentor = deleteOffer(state, {
+  mentorId: "m-kabir",
+  offerId: resGoodOffer.offer.id
+});
+assert.equal(resDelWrongMentor.ok, false);
+
+const resDelActive = deleteOffer(state, {
+  mentorId: "m-diya",
+  offerId: "off-8" // has active BK-1002
+});
+assert.equal(resDelActive.ok, false);
+assert.match(resDelActive.error, /active Booked session/i);
+
+const resDelGood = deleteOffer(state, {
+  mentorId: "m-aarav",
+  offerId: resGoodOffer.offer.id
+});
+assert.equal(resDelGood.ok, true);
+state = resDelGood.state;
+assert.equal(state.offers.some((o) => o.id === resGoodOffer.offer.id), false);
+assertLedgerReconciles(state);
 
 console.log("ALL 14+ SELF-TEST SCENARIOS PASSED!");

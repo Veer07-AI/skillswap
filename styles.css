@@ -188,6 +188,57 @@ code,
   font-weight: 600;
 }
 
+.live-clock-pill {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.74rem;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+
+.countdown-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--success);
+  background: var(--success-soft);
+  border: 1px solid rgba(61, 214, 140, 0.25);
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+
+.countdown-pill.soon {
+  color: var(--warning);
+  background: var(--warning-soft);
+  border-color: rgba(245, 165, 36, 0.3);
+}
+
+.countdown-pill.started {
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--border);
+}
+
+.created-course-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
 /* Main */
 main {
   padding: 40px 20px 64px;
@@ -822,6 +873,11 @@ tr:last-child td {
 
 .amt-pos { color: var(--success); font-weight: 600; }
 .amt-neg { color: var(--danger); font-weight: 600; }
+
+.amt-neg {
+  color: var(--danger);
+  font-weight: 600;
+}
 
 /* Mentor Desk */
 .desk-grid {
