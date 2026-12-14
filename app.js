@@ -155,18 +155,8 @@ function renderHeader() {
 
   const balance = getMemberBalance(state, state.currentMemberId);
   const activeCount = getActiveBookingsForMember(state, state.currentMemberId).length;
-  const completedCount = state.bookings.filter(
-    (b) =>
-      (b.learnerId === state.currentMemberId || b.mentorId === state.currentMemberId) &&
-      b.status === "Completed"
-  ).length;
-
-  const creditsEl = document.getElementById("heroCreditsVal");
-  const activeEl = document.getElementById("heroActiveVal");
-  const completedEl = document.getElementById("heroCompletedVal");
-  if (creditsEl) creditsEl.textContent = String(balance);
-  if (activeEl) activeEl.textContent = `${activeCount} / 3`;
-  if (completedEl) completedEl.textContent = String(completedCount);
+  const statusPill = document.getElementById("heroStatusPill");
+  if (statusPill) statusPill.textContent = `${activeCount} / 3 active · ${balance} cr`;
 
   document.querySelectorAll(".nav-tab").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.tab === activeTab);
@@ -436,14 +426,6 @@ function renderWallet(root) {
       <button type="button" class="btn btn-sm" id="exportCsvBtn">Export Ledger CSV</button>
     </div>
 
-    <div class="wallet-utility-strip">
-      <span style="font-size: 0.84rem; color: var(--muted);">Workspace Controls</span>
-      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <button type="button" class="btn btn-sm" id="walletThemeBtn">Toggle Light/Dark Mode</button>
-        <button type="button" class="btn btn-sm btn-danger" id="walletResetBtn">Reset Demo Data</button>
-      </div>
-    </div>
-
     <div class="stats-grid">
       <div class="stat-card">
         <div class="stat-label">${ICONS.coin} Current Balance</div>
@@ -494,13 +476,6 @@ function renderWallet(root) {
     a.click();
     URL.revokeObjectURL(url);
     showToast("Ledger exported as CSV.", "success");
-  });
-
-  document.getElementById("walletThemeBtn").addEventListener("click", () => {
-    document.getElementById("themeToggleBtn").click();
-  });
-  document.getElementById("walletResetBtn").addEventListener("click", () => {
-    document.getElementById("resetDemoBtn").click();
   });
 }
 
@@ -904,21 +879,32 @@ function openBookingModal(offerId, feedbackHtml = "") {
     `Mentor: ${mentor ? mentor.name : "Unknown"} · Rating: ${ratingText}`;
 
   document.getElementById("folioEditorialDetails").innerHTML = `
-    <div class="folio-box">
-      <div class="folio-box-title">What You'll Learn</div>
-      <ul class="folio-list">
-        ${details.learnOutcomes
-          .map((item) => `<li><span style="color: var(--accent);">${ICONS.check}</span><span>${escapeHtml(item)}</span></li>`)
-          .join("")}
-      </ul>
+    <blockquote class="folio-quote">
+      “A focused ${offer.duration}-minute peer session with ${escapeHtml(mentor ? mentor.name : "your mentor")} — ${escapeHtml(details.learnOutcomes[0])}.”
+    </blockquote>
+    <div class="folio-editorial">
+      <div class="folio-box">
+        <div class="folio-box-title">What You'll Learn</div>
+        <ul class="folio-list">
+          ${details.learnOutcomes
+            .map((item) => `<li><span style="color: var(--success);">${ICONS.check}</span><span>${escapeHtml(item)}</span></li>`)
+            .join("")}
+        </ul>
+      </div>
+      <div class="folio-box">
+        <div class="folio-box-title">Instruments / Tools Required</div>
+        <ul class="folio-list">
+          ${details.toolsRequired
+            .map((tool) => `<li><span style="color: var(--muted);">${ICONS.tool}</span><span>${escapeHtml(tool)}</span></li>`)
+            .join("")}
+        </ul>
+      </div>
     </div>
-    <div class="folio-box">
-      <div class="folio-box-title">Instruments / Tools Required</div>
-      <ul class="folio-list">
-        ${details.toolsRequired
-          .map((tool) => `<li><span style="color: var(--accent);">${ICONS.tool}</span><span>${escapeHtml(tool)}</span></li>`)
-          .join("")}
-      </ul>
+    <div class="folio-box" style="margin-bottom: 12px;">
+      <div class="folio-box-title">How the Session Works</div>
+      <div style="font-size: 0.8rem; color: var(--muted); line-height: 1.55;">
+        1-on-1 live ${offer.duration}-minute session (${offer.creditCost} credit${offer.creditCost === 1 ? "" : "s"}). Credits are deducted on booking and held until the mentor marks the session Completed after start time. Cancelling ≥ 2h prior gives a 100% refund; &lt; 2h gives 50% rounded down.
+      </div>
     </div>
   `;
 
@@ -1037,13 +1023,16 @@ document.querySelectorAll(".nav-tab").forEach((btn) => {
   });
 });
 
-document.getElementById("resetDemoBtn").addEventListener("click", () => {
+function triggerResetDemo() {
   draftSlots = [];
   closeBookingModal();
   saveState(createInitialState());
   showToast("Demo data restored to initial state.", "success");
   render();
-});
+}
+
+document.getElementById("resetDemoBtn").addEventListener("click", triggerResetDemo);
+document.getElementById("footerResetBtn").addEventListener("click", triggerResetDemo);
 
 document.getElementById("closeModalBtn").addEventListener("click", closeBookingModal);
 document.getElementById("bookingModalBackdrop").addEventListener("click", (e) => {
@@ -1053,33 +1042,29 @@ document.getElementById("toastCloseBtn").addEventListener("click", () => {
   document.getElementById("toast").classList.add("hidden");
 });
 
-// Theme toggle (defaults to deep obsidian-emerald aesthetic)
-function applyTheme(theme) {
-  document.documentElement.setAttribute("data-theme", theme);
-  document.getElementById("themeToggleBtn").textContent =
-    theme === "dark" ? "Light Mode" : "Dark Mode";
-}
-const savedTheme = localStorage.getItem(THEME_KEY) || "dark";
-applyTheme(savedTheme);
-document.getElementById("themeToggleBtn").addEventListener("click", () => {
-  const nextTheme =
-    document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-  localStorage.setItem(THEME_KEY, nextTheme);
-  applyTheme(nextTheme);
-});
-
-document.getElementById("heroBrowseBtn").addEventListener("click", () => {
+function goToMarketplace() {
   if (activeTab !== "marketplace") {
     activeTab = "marketplace";
     render();
   }
   document.getElementById("viewRoot").scrollIntoView({ behavior: "smooth" });
-});
+}
+
+document.getElementById("announcementExploreBtn").addEventListener("click", goToMarketplace);
+document.getElementById("heroBrowseBtn").addEventListener("click", goToMarketplace);
 
 document.getElementById("heroCreateOfferBtn").addEventListener("click", () => {
   activeTab = "mentor";
   render();
   document.getElementById("viewRoot").scrollIntoView({ behavior: "smooth" });
+});
+
+document.querySelectorAll("[data-footer-tab]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    activeTab = btn.dataset.footerTab;
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
 });
 
 // Close folio on Escape
