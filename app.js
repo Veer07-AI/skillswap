@@ -7,6 +7,7 @@ import {
   cancelBooking,
   completeBooking,
   createOffer,
+  deleteMentorBooking,
   deleteOffer,
   exportLedgerCsv,
   filterAndSortOffers,
@@ -30,6 +31,7 @@ let draftSlots = [];
 let walletFilter = "all";
 let showMyCreatedCourses = false;
 let confirmDeleteOfferId = null;
+let confirmDeleteBookingId = null;
 
 state = loadState();
 
@@ -691,7 +693,7 @@ function renderMentorDesk(root) {
                     <button type="button" class="btn btn-sm btn-danger" data-confirm-delete="${o.id}">Confirm Delete</button>
                     <button type="button" class="btn btn-sm" data-cancel-delete="${o.id}">Cancel</button>
                   </div>`
-                : `<button type="button" class="btn btn-sm btn-danger" data-request-delete="${o.id}">Delete Course</button>`;
+                : `<button type="button" class="btn btn-sm btn-danger" data-request-delete="${o.id}">Delete Offer</button>`;
 
               return `
               <div class="created-course-row">
@@ -734,10 +736,15 @@ function renderMentorDesk(root) {
                       : b.status === "Completed"
                       ? `<span class="badge badge-success">${ICONS.check} Completed</span>`
                       : `<span class="badge badge-danger">Cancelled</span>`;
-                  const actionHtml =
+                  const isConfirmingDel = confirmDeleteBookingId === b.id;
+                  const completeBtn =
                     b.status === "Booked"
                       ? `<button type="button" class="btn btn-sm btn-success" data-complete-booking="${b.id}">${ICONS.check} Mark Completed</button>`
-                      : `<span style="color: var(--muted); font-size: 0.82rem;">—</span>`;
+                      : "";
+                  const deleteBookingBtn = isConfirmingDel
+                    ? `<button type="button" class="btn btn-sm btn-danger" data-confirm-del-booking="${b.id}">Confirm</button>
+                       <button type="button" class="btn btn-sm" data-cancel-del-booking="${b.id}">Cancel</button>`
+                    : `<button type="button" class="btn btn-sm btn-danger" data-request-del-booking="${b.id}">Delete Booking</button>`;
                   return `
                   <tr>
                     <td><code>${escapeHtml(b.id)}</code></td>
@@ -746,7 +753,12 @@ function renderMentorDesk(root) {
                     <td>${ICONS.clock} ${escapeHtml(formatDateTime(b.startTime))}</td>
                     <td>${b.credits} cr</td>
                     <td>${statusBadge}</td>
-                    <td>${actionHtml}</td>
+                    <td>
+                      <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+                        ${completeBtn}
+                        ${deleteBookingBtn}
+                      </div>
+                    </td>
                   </tr>`;
                 })
                 .join("")}
@@ -832,6 +844,14 @@ function renderMentorDesk(root) {
         </section>
 
         <section class="card">
+          <div class="section-head" style="margin-bottom: 8px;">
+            <h3 style="font-size: 1rem;">My Created Offers (${myCreatedOffers.length})</h3>
+            <span style="font-size: 0.76rem; color: var(--muted);">Active bookings must be completed, cancelled, or deleted before removing an offer.</span>
+          </div>
+          ${createdCoursesHtml}
+        </section>
+
+        <section class="card">
           <h3 style="font-size: 1rem;">Top Mentors Leaderboard</h3>
           <div class="table-wrap" style="box-shadow: none;">
             <table>
@@ -874,38 +894,70 @@ function renderMentorDesk(root) {
     renderMentorDesk(root);
   });
 
+  root.querySelectorAll("[data-request-delete]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      confirmDeleteOfferId = btn.dataset.requestDelete;
+      renderMentorDesk(root);
+    });
+  });
+  root.querySelectorAll("[data-cancel-delete]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      confirmDeleteOfferId = null;
+      renderMentorDesk(root);
+    });
+  });
+  root.querySelectorAll("[data-confirm-delete]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const res = deleteOffer(state, {
+        mentorId: state.currentMemberId,
+        offerId: btn.dataset.confirmDelete
+      });
+      confirmDeleteOfferId = null;
+      if (!res.ok) {
+        showToast(res.error, "error");
+        renderMentorDesk(root);
+        return;
+      }
+      saveState(res.state);
+      showToast(res.message, "success");
+      render();
+    });
+  });
+
   if (showMyCreatedCourses) {
-    root.querySelectorAll("[data-request-delete]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        confirmDeleteOfferId = btn.dataset.requestDelete;
-        renderMentorDesk(root);
-      });
-    });
-    root.querySelectorAll("[data-cancel-delete]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        confirmDeleteOfferId = null;
-        renderMentorDesk(root);
-      });
-    });
-    root.querySelectorAll("[data-confirm-delete]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const res = deleteOffer(state, {
-          mentorId: state.currentMemberId,
-          offerId: btn.dataset.confirmDelete
-        });
-        confirmDeleteOfferId = null;
-        if (!res.ok) {
-          showToast(res.error, "error");
-          renderMentorDesk(root);
-          return;
-        }
-        saveState(res.state);
-        showToast(res.message, "success");
-        render();
-      });
-    });
     return;
   }
+
+  root.querySelectorAll("[data-request-del-booking]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      confirmDeleteBookingId = btn.dataset.requestDelBooking;
+      renderMentorDesk(root);
+    });
+  });
+  root.querySelectorAll("[data-cancel-del-booking]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      confirmDeleteBookingId = null;
+      renderMentorDesk(root);
+    });
+  });
+  root.querySelectorAll("[data-confirm-del-booking]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const res = deleteMentorBooking(state, {
+        mentorId: state.currentMemberId,
+        bookingId: btn.dataset.confirmDelBooking,
+        nowMs: Date.now()
+      });
+      confirmDeleteBookingId = null;
+      if (!res.ok) {
+        showToast(res.error, "error");
+        renderMentorDesk(root);
+        return;
+      }
+      saveState(res.state);
+      showToast(res.message, "success");
+      render();
+    });
+  });
 
   function renderDraftSlots() {
     const list = document.getElementById("draftSlotsList");

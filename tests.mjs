@@ -5,6 +5,7 @@ import {
   cancelBooking,
   completeBooking,
   createOffer,
+  deleteMentorBooking,
   deleteOffer,
   exportLedgerCsv,
   filterAndSortOffers,
@@ -287,6 +288,47 @@ const resDelGood = deleteOffer(state, {
 assert.equal(resDelGood.ok, true);
 state = resDelGood.state;
 assert.equal(state.offers.some((o) => o.id === resGoodOffer.offer.id), false);
+assertLedgerReconciles(state);
+
+// Delete mentor booking checks
+// 1) Wrong mentor blocked
+const resDelBkWrong = deleteMentorBooking(state, {
+  mentorId: "m-aarav",
+  bookingId: "BK-1002",
+  nowMs
+});
+assert.equal(resDelBkWrong.ok, false);
+
+// 2) Active Booked booking (BK-1002 by m-sana on m-diya's off-8, cost 4) -> refunds m-sana and reopens slot
+const sanaBalBefore = getMemberBalance(state, "m-sana");
+const resDelBkActive = deleteMentorBooking(state, {
+  mentorId: "m-diya",
+  bookingId: "BK-1002",
+  nowMs
+});
+assert.equal(resDelBkActive.ok, true);
+assert.equal(resDelBkActive.refundedLearner, 4);
+state = resDelBkActive.state;
+assert.equal(getMemberBalance(state, "m-sana"), sanaBalBefore + 4);
+assert.equal(
+  state.offers.find((o) => o.id === "off-8").slots.find((s) => s.id === "slot-8-1").bookedBy,
+  null
+);
+assertLedgerReconciles(state);
+
+// 3) Completed booking (BK-1001) -> removes record without changing settled balances
+const diyaBalBefore = getMemberBalance(state, "m-diya");
+const rohanBalBefore = getMemberBalance(state, "m-rohan");
+const resDelBkDone = deleteMentorBooking(state, {
+  mentorId: "m-diya",
+  bookingId: "BK-1001",
+  nowMs
+});
+assert.equal(resDelBkDone.ok, true);
+assert.equal(resDelBkDone.refundedLearner, 0);
+state = resDelBkDone.state;
+assert.equal(getMemberBalance(state, "m-diya"), diyaBalBefore);
+assert.equal(getMemberBalance(state, "m-rohan"), rohanBalBefore);
 assertLedgerReconciles(state);
 
 console.log("ALL 14+ SELF-TEST SCENARIOS PASSED!");

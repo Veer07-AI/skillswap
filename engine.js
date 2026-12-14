@@ -440,6 +440,49 @@ export function deleteOffer(state, { mentorId, offerId }) {
   };
 }
 
+export function deleteMentorBooking(state, { mentorId, bookingId, nowMs = Date.now() }) {
+  const booking = state.bookings.find((b) => b.id === bookingId);
+  if (!booking) return { ok: false, error: "Booking not found." };
+  if (booking.mentorId !== mentorId) {
+    return { ok: false, error: "Only the session mentor can delete this booking." };
+  }
+
+  const next = cloneState(state);
+
+  if (booking.status === "Booked") {
+    const targetOffer = next.offers.find((o) => o.id === booking.offerId);
+    if (targetOffer) {
+      const targetSlot = targetOffer.slots.find((s) => s.id === booking.slotId);
+      if (targetSlot) targetSlot.bookedBy = null;
+    }
+
+    const txId = `TX-${next.nextTxSeq++}`;
+    next.ledger.push({
+      id: txId,
+      memberId: booking.learnerId,
+      type: "refund",
+      refundKind: "full",
+      amount: booking.credits,
+      bookingId: booking.id,
+      description: `Booking removed by mentor: ${booking.skillTitle}`,
+      ruleNote: "Mentor removed active booking — 100% refunded to learner",
+      createdAt: new Date(nowMs).toISOString()
+    });
+  }
+
+  next.bookings = next.bookings.filter((b) => b.id !== bookingId);
+
+  return {
+    ok: true,
+    state: next,
+    refundedLearner: booking.status === "Booked" ? booking.credits : 0,
+    message:
+      booking.status === "Booked"
+        ? `Booking ${bookingId} deleted. Slot reopened and ${booking.credits} credit(s) refunded to learner.`
+        : `Booking ${bookingId} record removed.`
+  };
+}
+
 export function getRecommendedOffers(state, memberId, nowMs = Date.now()) {
   const memberOfferIds = new Set(
     state.bookings.filter((b) => b.learnerId === memberId).map((b) => b.offerId)
