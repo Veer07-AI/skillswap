@@ -21,7 +21,7 @@ import {
   rateBooking
 } from "./engine.js";
 
-const STORAGE_KEY = "skillswap_state_v1";
+const STORAGE_KEY = "skillswap_state_v2";
 const THEME_KEY = "skillswap_theme_v1";
 
 let state;
@@ -207,6 +207,49 @@ function renderHeader() {
   });
 }
 
+function renderLeaderboardSection(title = "Top Mentors Leaderboard") {
+  const leaderboard = getMentorLeaderboard(state);
+  return `
+    <section class="card" style="margin-top: 24px;">
+      <div class="section-head" style="margin-bottom: 10px;">
+        <h3 class="section-title" style="font-size: 1rem;">${ICONS.star} ${escapeHtml(title)}</h3>
+        <span style="font-size: 0.76rem; color: var(--muted);">Ranked by completed sessions, rating &amp; credits earned</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Mentor</th>
+              <th>Completed Sessions</th>
+              <th>Avg Rating</th>
+              <th>Active Offers</th>
+              <th>Credits Earned</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${leaderboard
+              .map((m, idx) => {
+                const rank = idx + 1;
+                const rankCls = rank <= 3 ? `rank-${rank}` : "";
+                return `
+                <tr>
+                  <td><span class="rank-badge ${rankCls}">#${rank}</span></td>
+                  <td><strong>${escapeHtml(m.name)}</strong></td>
+                  <td>${m.completedCount}</td>
+                  <td>${m.avgRating ? `★ ${m.avgRating}` : "—"}</td>
+                  <td>${m.offerCount}</td>
+                  <td class="amt-pos">+${m.creditsEarned} cr</td>
+                </tr>`;
+              })
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  `;
+}
+
 function renderMarketplace(root) {
   const nowMs = Date.now();
   const memberId = state.currentMemberId;
@@ -343,6 +386,7 @@ function renderMarketplace(root) {
       </select>
     </div>
     ${cardsHtml}
+    ${renderLeaderboardSection("Top Mentors Leaderboard")}
   `;
 
   document.getElementById("searchInput").addEventListener("input", (e) => {
@@ -851,32 +895,7 @@ function renderMentorDesk(root) {
           ${createdCoursesHtml}
         </section>
 
-        <section class="card">
-          <h3 style="font-size: 1rem;">Top Mentors Leaderboard</h3>
-          <div class="table-wrap" style="box-shadow: none;">
-            <table>
-              <thead>
-                <tr>
-                  <th>Mentor</th>
-                  <th>Completed</th>
-                  <th>Avg Rating</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${leaderboard
-                  .map(
-                    (m) => `
-                  <tr>
-                    <td><strong>${escapeHtml(m.name)}</strong></td>
-                    <td>${m.completedCount}</td>
-                    <td>${m.avgRating ? `★ ${m.avgRating}` : "—"}</td>
-                  </tr>`
-                  )
-                  .join("")}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        ${renderLeaderboardSection("Top Mentors Leaderboard")}
       </div>
     </div>`
     }

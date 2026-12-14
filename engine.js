@@ -511,6 +511,9 @@ export function getMentorLeaderboard(state) {
       const completedCount = state.bookings.filter(
         (b) => b.mentorId === m.id && b.status === "Completed"
       ).length;
+      const creditsEarned = state.ledger
+        .filter((tx) => tx.memberId === m.id && tx.type === "earning")
+        .reduce((sum, tx) => sum + tx.amount, 0);
       const mentorOffers = state.offers.filter((o) => o.mentorId === m.id);
       const allRatings = mentorOffers.flatMap((o) => o.ratings);
       const avgRating =
@@ -522,10 +525,16 @@ export function getMentorLeaderboard(state) {
         name: m.name,
         completedCount,
         avgRating,
-        offerCount: mentorOffers.length
+        offerCount: mentorOffers.length,
+        creditsEarned
       };
     })
-    .sort((a, b) => b.completedCount - a.completedCount || b.avgRating - a.avgRating);
+    .sort(
+      (a, b) =>
+        b.completedCount - a.completedCount ||
+        b.avgRating - a.avgRating ||
+        b.creditsEarned - a.creditsEarned
+    );
 }
 
 export function exportLedgerCsv(state, memberId) {

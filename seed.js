@@ -18,35 +18,35 @@ export function createInitialState(nowMs = Date.now()) {
   const members = [
     {
       id: "m-aarav",
-      name: "Aarav Mehta",
+      name: "Aarush Jain",
       major: "Computer Science",
       startingCredits: 10,
       bio: "Full-stack builder & Python mentor"
     },
     {
       id: "m-diya",
-      name: "Diya Nair",
+      name: "Hitisha Agrawal",
       major: "Interaction Design",
       startingCredits: 10,
       bio: "Figma systems & UI/UX prototyping"
     },
     {
       id: "m-kabir",
-      name: "Kabir Sharma",
+      name: "Prajakta Barik",
       major: "Mathematics & Music",
       startingCredits: 10,
       bio: "Linear algebra & acoustic guitar"
     },
     {
       id: "m-sana",
-      name: "Sana Khan",
+      name: "Aradhya Agrawal",
       major: "Data Science",
       startingCredits: 10,
       bio: "SQL, Pandas & data visualization"
     },
     {
       id: "m-rohan",
-      name: "Rohan Verma",
+      name: "Mrityunjay Garg",
       major: "Languages & Media",
       startingCredits: 10,
       bio: "Spanish conversation & video editing"
