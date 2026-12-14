@@ -148,14 +148,24 @@ function renderHeader() {
     .map((m) => {
       const bal = getMemberBalance(state, m.id);
       const selected = m.id === state.currentMemberId ? "selected" : "";
-      return `<option value="${m.id}" ${selected}>${escapeHtml(m.name)} (${bal} cr)</option>`;
+      return `<option value="${m.id}" ${selected}>${escapeHtml(m.name)} · ${bal} cr</option>`;
     })
     .join("");
 
   const balance = getMemberBalance(state, state.currentMemberId);
   const activeCount = getActiveBookingsForMember(state, state.currentMemberId).length;
-  document.getElementById("headerBalancePill").textContent =
-    `${balance} credits · ${activeCount}/3 active`;
+  const completedCount = state.bookings.filter(
+    (b) =>
+      (b.learnerId === state.currentMemberId || b.mentorId === state.currentMemberId) &&
+      b.status === "Completed"
+  ).length;
+
+  const creditsEl = document.getElementById("heroCreditsVal");
+  const activeEl = document.getElementById("heroActiveVal");
+  const completedEl = document.getElementById("heroCompletedVal");
+  if (creditsEl) creditsEl.textContent = String(balance);
+  if (activeEl) activeEl.textContent = `${activeCount} / 3`;
+  if (completedEl) completedEl.textContent = String(completedCount);
 
   document.querySelectorAll(".nav-tab").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.tab === activeTab);
@@ -376,6 +386,14 @@ function renderWallet(root) {
       <button type="button" class="btn btn-sm" id="exportCsvBtn">Export Ledger CSV</button>
     </div>
 
+    <div class="wallet-utility-strip">
+      <span style="font-size: 0.84rem; color: var(--muted);">Workspace Controls</span>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" class="btn btn-sm" id="walletThemeBtn">Toggle Light/Dark Mode</button>
+        <button type="button" class="btn btn-sm btn-danger" id="walletResetBtn">Reset Demo Data</button>
+      </div>
+    </div>
+
     <div class="stats-grid">
       <div class="stat-card">
         <div class="stat-label">${ICONS.coin} Current Balance</div>
@@ -411,6 +429,13 @@ function renderWallet(root) {
     a.click();
     URL.revokeObjectURL(url);
     showToast("Ledger exported as CSV.", "success");
+  });
+
+  document.getElementById("walletThemeBtn").addEventListener("click", () => {
+    document.getElementById("themeToggleBtn").click();
+  });
+  document.getElementById("walletResetBtn").addEventListener("click", () => {
+    document.getElementById("resetDemoBtn").click();
   });
 }
 
@@ -978,50 +1003,23 @@ document.getElementById("themeToggleBtn").addEventListener("click", () => {
   applyTheme(nextTheme);
 });
 
+document.getElementById("heroBrowseBtn").addEventListener("click", () => {
+  if (activeTab !== "marketplace") {
+    activeTab = "marketplace";
+    render();
+  }
+  document.getElementById("viewRoot").scrollIntoView({ behavior: "smooth" });
+});
+
+document.getElementById("heroCreateOfferBtn").addEventListener("click", () => {
+  activeTab = "mentor";
+  render();
+  document.getElementById("viewRoot").scrollIntoView({ behavior: "smooth" });
+});
+
 // Close folio on Escape
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeBookingModal();
 });
-
-// Creative Custom Cursor ("Page-Turn & Grid Reticle")
-const customCursor = document.getElementById("customCursor");
-if (
-  customCursor &&
-  window.matchMedia("(pointer: fine)").matches &&
-  window.matchMedia("(prefers-reduced-motion: no-preference)").matches
-) {
-  let targetX = -100;
-  let targetY = -100;
-  let curX = -100;
-  let curY = -100;
-  let rafId = null;
-
-  function tickCursor() {
-    curX += (targetX - curX) * 0.32;
-    curY += (targetY - curY) * 0.32;
-    customCursor.style.transform = `translate3d(${curX}px, ${curY}px, 0)`;
-    if (Math.abs(targetX - curX) > 0.2 || Math.abs(targetY - curY) > 0.2) {
-      rafId = requestAnimationFrame(tickCursor);
-    } else {
-      rafId = null;
-    }
-  }
-
-  document.addEventListener("mousemove", (e) => {
-    targetX = e.clientX;
-    targetY = e.clientY;
-    customCursor.classList.add("visible");
-    if (!rafId) rafId = requestAnimationFrame(tickCursor);
-
-    const interactive = e.target.closest("button, select, input, a");
-    const card = e.target.closest(".offer-card, .rec-item");
-    customCursor.classList.toggle("is-interactive", Boolean(interactive));
-    customCursor.classList.toggle("is-card", Boolean(card && !interactive));
-  });
-
-  document.addEventListener("mouseleave", () => {
-    customCursor.classList.remove("visible");
-  });
-}
 
 render();
