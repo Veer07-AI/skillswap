@@ -48,16 +48,38 @@
   </header>
 
   <main class="container">
-    <section class="hero-banner" aria-label="Platform rules summary">
-      <div>
-        <strong>Teach one hour. Learn one hour.</strong>
-        <span style="color: var(--muted); font-size: 0.9rem;"> Every time credit is tracked in your ledger.</span>
+    <section class="bento-top" aria-label="Platform overview and active member summary">
+      <div class="hero-banner">
+        <div>
+          <strong style="font-size: 1.05rem;">Teach one hour. Learn one hour.</strong>
+          <p style="color: var(--muted); font-size: 0.9rem; margin-top: 2px;">Every time credit is tracked in your ledger.</p>
+        </div>
+        <div class="hero-rules">
+          <span class="rule-chip">10 starting credits</span>
+          <span class="rule-chip">Max 3 active bookings</span>
+          <span class="rule-chip">2-hour cancellation rule</span>
+          <span class="rule-chip">No self-booking</span>
+        </div>
       </div>
-      <div class="hero-rules">
-        <span class="rule-chip">10 starting credits</span>
-        <span class="rule-chip">Max 3 active bookings</span>
-        <span class="rule-chip">2-hour cancellation rule</span>
-        <span class="rule-chip">No self-booking</span>
+
+      <div class="member-bento-card" id="memberBentoCard">
+        <div class="bento-member-top">
+          <div>
+            <div class="meta-label">Active Member</div>
+            <div id="bentoMemberName" style="font-weight: 800; font-size: 1rem;">Aarav Mehta</div>
+          </div>
+          <div style="text-align: right;">
+            <div class="meta-label">Available</div>
+            <div id="bentoMemberCredits" style="font-weight: 800; font-size: 1.1rem; color: var(--success);">10 cr</div>
+          </div>
+        </div>
+        <div class="bento-member-bottom">
+          <span id="bentoActiveBookings" class="badge badge-primary">0 / 3 active bookings</span>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="btn btn-sm" data-jump-tab="sessions">My Sessions</button>
+            <button type="button" class="btn btn-sm" data-jump-tab="wallet">Credit Wallet</button>
+          </div>
+        </div>
       </div>
     </section>
 

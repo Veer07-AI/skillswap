@@ -57,6 +57,19 @@ function saveState(nextState) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
 }
 
+const CATEGORY_IMAGES = {
+  Programming: "https://images.unsplash.com/photo-1487058792275-0ad4aaf24ca7?auto=format&fit=crop&w=700&q=80",
+  Design: "https://images.unsplash.com/photo-1659893982132-e8eb8f92048f?auto=format&fit=crop&w=700&q=80",
+  Music: "https://images.unsplash.com/photo-1647583293447-5a76fa530d55?auto=format&fit=crop&w=700&q=80",
+  Languages: "https://images.unsplash.com/photo-1478104718532-efe04cc3ff7f?auto=format&fit=crop&w=700&q=80",
+  Academics: "https://images.unsplash.com/photo-1565022536102-f7645c84354a?auto=format&fit=crop&w=700&q=80",
+  Career: "https://images.unsplash.com/photo-1567897768408-abe366f62586?auto=format&fit=crop&w=700&q=80"
+};
+
+function getOfferImage(offer) {
+  return offer.imageUrl || CATEGORY_IMAGES[offer.category] || CATEGORY_IMAGES.Programming;
+}
+
 const CATEGORY_SVGS = {
   Programming: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="12" width="48" height="40" rx="6" opacity="0.35"/><path d="M24 26l-7 6 7 6M40 26l7 6-7 6M34 22l-4 20"/></svg>`,
   Design: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="26" r="10" opacity="0.35"/><rect x="30" y="24" width="22" height="22" rx="5"/><path d="M16 46l12-12"/></svg>`,
@@ -111,10 +124,18 @@ function renderHeader() {
     })
     .join("");
 
+  const activeMember = getMember(state, state.currentMemberId);
   const balance = getMemberBalance(state, state.currentMemberId);
   const activeCount = getActiveBookingsForMember(state, state.currentMemberId).length;
   document.getElementById("headerBalancePill").textContent =
     `${balance} credits · ${activeCount}/3 active`;
+
+  const bentoName = document.getElementById("bentoMemberName");
+  const bentoCredits = document.getElementById("bentoMemberCredits");
+  const bentoActive = document.getElementById("bentoActiveBookings");
+  if (bentoName && activeMember) bentoName.textContent = activeMember.name;
+  if (bentoCredits) bentoCredits.textContent = `${balance} credits`;
+  if (bentoActive) bentoActive.textContent = `${activeCount} / 3 active bookings`;
 
   document.querySelectorAll(".nav-tab").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.tab === activeTab);
@@ -172,22 +193,30 @@ function renderMarketplace(root) {
               const actionDisabled = o.isFullyBooked ? "disabled" : "";
               return `
               <article class="card">
-                <div class="offer-artwork art-${escapeHtml(o.category)}">
-                  <div class="offer-artwork-meta">
+                <div class="offer-photo-wrap art-${escapeHtml(o.category)}">
+                  <img
+                    class="offer-photo"
+                    src="${escapeHtml(getOfferImage(o))}"
+                    alt="${escapeHtml(o.title)}"
+                    loading="lazy"
+                    onerror="this.style.display='none'"
+                  />
+                  <div class="offer-photo-scrim"></div>
+                  <div class="offer-photo-badges">
                     <span class="badge cat-${escapeHtml(o.category)}">${escapeHtml(o.category)}</span>
                     ${slotBadge}
                   </div>
-                  ${getCategorySvg(o.category)}
                 </div>
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
-                  <h3 class="offer-title">${escapeHtml(o.title)}</h3>
+                  <div>
+                    <h3 class="offer-title">${escapeHtml(o.title)}</h3>
+                    <div style="font-size: 0.84rem; color: var(--muted); margin-top: 4px;">
+                      Mentor: <strong style="color: var(--text);">${escapeHtml(o.mentorName)}</strong>
+                    </div>
+                  </div>
                   ${isOwn ? `<span class="badge badge-warning">Your Offer</span>` : ""}
                 </div>
                 <div class="offer-meta-grid">
-                  <div class="meta-item">
-                    <span class="meta-label">Mentor</span>
-                    <span class="meta-val">${escapeHtml(o.mentorName)}</span>
-                  </div>
                   <div class="meta-item">
                     <span class="meta-label">Level</span>
                     <span class="meta-val">${escapeHtml(o.level)}</span>
@@ -196,7 +225,7 @@ function renderMarketplace(root) {
                     <span class="meta-label">Duration</span>
                     <span class="meta-val">${o.duration} min</span>
                   </div>
-                  <div class="meta-item">
+                  <div class="meta-item" style="grid-column: span 2;">
                     <span class="meta-label">Rating</span>
                     <span class="meta-val">${ratingLabel}</span>
                   </div>
@@ -834,6 +863,14 @@ document.querySelectorAll(".nav-tab").forEach((btn) => {
   btn.addEventListener("click", () => {
     activeTab = btn.dataset.tab;
     render();
+  });
+});
+
+document.querySelectorAll("[data-jump-tab]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    activeTab = btn.dataset.jumpTab;
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   });
 });
 
