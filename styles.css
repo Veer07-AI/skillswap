@@ -372,6 +372,17 @@ input:focus {
   gap: 12px;
 }
 
+.offer-cover {
+  width: calc(100% + 36px);
+  margin: -18px -18px 4px;
+  height: 148px;
+  object-fit: cover;
+  border-radius: var(--radius) var(--radius) 0 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-alt);
+  display: block;
+}
+
 .card-top {
   display: flex;
   justify-content: space-between;

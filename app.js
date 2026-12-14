@@ -21,10 +21,12 @@ import {
 const STORAGE_KEY = "skillswap_state_v1";
 const THEME_KEY = "skillswap_theme_v1";
 
-let state = loadState();
+let state;
 let activeTab = "marketplace";
 let modalOfferId = null;
 let draftSlots = [];
+
+state = loadState();
 
 const filters = {
   search: "",
@@ -53,6 +55,19 @@ function loadState() {
 function saveState(nextState) {
   state = nextState;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+}
+
+const CATEGORY_IMAGES = {
+  Programming: "https://images.unsplash.com/photo-1487058792275-0ad4aaf24ca7?auto=format&fit=crop&w=700&q=80",
+  Design: "https://images.unsplash.com/photo-1659893982132-e8eb8f92048f?auto=format&fit=crop&w=700&q=80",
+  Music: "https://images.unsplash.com/photo-1647583293447-5a76fa530d55?auto=format&fit=crop&w=700&q=80",
+  Languages: "https://images.unsplash.com/photo-1478104718532-efe04cc3ff7f?auto=format&fit=crop&w=700&q=80",
+  Academics: "https://images.unsplash.com/photo-1565022536102-f7645c84354a?auto=format&fit=crop&w=700&q=80",
+  Career: "https://images.unsplash.com/photo-1567897768408-abe366f62586?auto=format&fit=crop&w=700&q=80"
+};
+
+function getOfferImage(offer) {
+  return offer.imageUrl || CATEGORY_IMAGES[offer.category] || CATEGORY_IMAGES.Programming;
 }
 
 function escapeHtml(str) {
@@ -154,6 +169,12 @@ function renderMarketplace(root) {
               const actionDisabled = o.isFullyBooked ? "disabled" : "";
               return `
               <article class="card">
+                <img
+                  class="offer-cover"
+                  src="${escapeHtml(getOfferImage(o))}"
+                  alt="${escapeHtml(o.title)}"
+                  loading="lazy"
+                />
                 <div class="card-top">
                   <span class="badge badge-primary">${escapeHtml(o.category)}</span>
                   ${slotBadge}
