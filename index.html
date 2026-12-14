@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -13,78 +13,76 @@
   <div class="ambient-bg" aria-hidden="true">
     <div class="ambient-orb orb-indigo"></div>
     <div class="ambient-orb orb-emerald"></div>
-    <div class="ambient-orb orb-amber"></div>
   </div>
-  <header class="site-header">
-    <div class="container">
-      <div class="header-top">
-        <div class="brand">
-          <div class="brand-mark" aria-hidden="true">SS</div>
-          <div>
-            <div class="brand-title">SkillSwap</div>
-            <div class="brand-sub">Peer Skill Exchange &amp; Time-Credit Platform</div>
-          </div>
-        </div>
 
-        <div class="header-controls">
-          <div class="member-picker">
-            <label for="memberSelect">Member:</label>
-            <select id="memberSelect" aria-label="Switch active demo member"></select>
-          </div>
-          <span class="balance-pill" id="headerBalancePill">10 credits · 0/3 active</span>
-          <button type="button" class="btn btn-sm" id="themeToggleBtn" aria-label="Toggle dark mode">Dark Mode</button>
-          <button type="button" class="btn btn-sm btn-danger" id="resetDemoBtn">Reset Demo Data</button>
-          <span class="roll-badge" id="rollNumberBadge">Roll No: 2601010056</span>
+  <div class="app-shell">
+    <!-- Fixed Left Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Sidebar navigation and profile">
+      <div class="sidebar-brand">
+        <div class="brand-mark" aria-hidden="true">SS</div>
+        <div>
+          <div class="brand-title">SkillSwap</div>
+          <div class="brand-sub">Peer Skill Exchange</div>
         </div>
       </div>
 
-      <nav class="nav-tabs" aria-label="Primary modules">
+      <nav class="sidebar-nav" aria-label="Primary modules">
         <button type="button" class="nav-tab active" data-tab="marketplace">Skill Marketplace</button>
         <button type="button" class="nav-tab" data-tab="wallet">Credit Wallet</button>
         <button type="button" class="nav-tab" data-tab="sessions">My Sessions</button>
         <button type="button" class="nav-tab" data-tab="mentor">Mentor Desk</button>
       </nav>
+
+      <div class="sidebar-profile">
+        <div class="profile-meta-row">
+          <span class="meta-label">Active Member</span>
+          <span class="roll-mini mono">Roll: 2601010056</span>
+        </div>
+        <select id="memberSelect" aria-label="Switch active demo member"></select>
+        <div class="profile-actions">
+          <button type="button" class="btn btn-sm" id="themeToggleBtn" aria-label="Toggle light or dark mode">Light Mode</button>
+          <button type="button" class="btn btn-sm btn-danger" id="resetDemoBtn">Reset Demo</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-column">
+      <!-- Slim Top Header Bar -->
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <button type="button" class="btn btn-sm mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle navigation menu">☰</button>
+          <h1 class="page-title" id="pageTitle">Skill Marketplace</h1>
+        </div>
+
+        <div class="top-bar-right">
+          <span class="status-pill pill-credits" id="headerCreditsPill">10 credits</span>
+          <span class="status-pill pill-active" id="headerActivePill">0/3 active</span>
+
+          <div class="rules-dropdown-wrap">
+            <button type="button" class="btn btn-sm" id="rulesToggleBtn" aria-expanded="false" aria-controls="rulesPopover">
+              Platform Rules ▾
+            </button>
+            <div class="rules-popover hidden" id="rulesPopover" role="region" aria-label="Platform rules">
+              <div class="rules-popover-title">Teach 1 hr · Learn 1 hr</div>
+              <ul>
+                <li><strong>10 starting credits</strong> for every member</li>
+                <li><strong>Max 3 active bookings</strong> at any time</li>
+                <li><strong>2-hour rule:</strong> ≥2h full refund, &lt;2h 50% rounded down</li>
+                <li><strong>No self-booking</strong> on your own offers</li>
+              </ul>
+            </div>
+          </div>
+
+          <span class="roll-badge" id="rollNumberBadge">Roll No: 2601010056</span>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <div id="viewRoot"></div>
+      </main>
     </div>
-  </header>
-
-  <main class="container">
-    <section class="bento-top" aria-label="Platform overview and active member summary">
-      <div class="hero-banner">
-        <div>
-          <strong style="font-size: 1.05rem;">Teach one hour. Learn one hour.</strong>
-          <p style="color: var(--muted); font-size: 0.9rem; margin-top: 2px;">Every time credit is tracked in your ledger.</p>
-        </div>
-        <div class="hero-rules">
-          <span class="rule-chip">10 starting credits</span>
-          <span class="rule-chip">Max 3 active bookings</span>
-          <span class="rule-chip">2-hour cancellation rule</span>
-          <span class="rule-chip">No self-booking</span>
-        </div>
-      </div>
-
-      <div class="member-bento-card" id="memberBentoCard">
-        <div class="bento-member-top">
-          <div>
-            <div class="meta-label">Active Member</div>
-            <div id="bentoMemberName" style="font-weight: 800; font-size: 1rem;">Aarav Mehta</div>
-          </div>
-          <div style="text-align: right;">
-            <div class="meta-label">Available</div>
-            <div id="bentoMemberCredits" style="font-weight: 800; font-size: 1.1rem; color: var(--success);">10 cr</div>
-          </div>
-        </div>
-        <div class="bento-member-bottom">
-          <span id="bentoActiveBookings" class="badge badge-primary">0 / 3 active bookings</span>
-          <div style="display: flex; gap: 6px;">
-            <button type="button" class="btn btn-sm" data-jump-tab="sessions">My Sessions</button>
-            <button type="button" class="btn btn-sm" data-jump-tab="wallet">Credit Wallet</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <div id="viewRoot"></div>
-  </main>
+  </div>
 
   <!-- Booking Modal -->
   <div id="bookingModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bookingModalTitle">

@@ -114,6 +114,13 @@ function showToast(message, type = "success") {
   }, 5000);
 }
 
+const TAB_TITLES = {
+  marketplace: "Skill Marketplace",
+  wallet: "Credit Wallet",
+  sessions: "My Sessions",
+  mentor: "Mentor Desk"
+};
+
 function renderHeader() {
   const select = document.getElementById("memberSelect");
   select.innerHTML = state.members
@@ -124,18 +131,11 @@ function renderHeader() {
     })
     .join("");
 
-  const activeMember = getMember(state, state.currentMemberId);
   const balance = getMemberBalance(state, state.currentMemberId);
   const activeCount = getActiveBookingsForMember(state, state.currentMemberId).length;
-  document.getElementById("headerBalancePill").textContent =
-    `${balance} credits · ${activeCount}/3 active`;
-
-  const bentoName = document.getElementById("bentoMemberName");
-  const bentoCredits = document.getElementById("bentoMemberCredits");
-  const bentoActive = document.getElementById("bentoActiveBookings");
-  if (bentoName && activeMember) bentoName.textContent = activeMember.name;
-  if (bentoCredits) bentoCredits.textContent = `${balance} credits`;
-  if (bentoActive) bentoActive.textContent = `${activeCount} / 3 active bookings`;
+  document.getElementById("headerCreditsPill").textContent = `${balance} credits`;
+  document.getElementById("headerActivePill").textContent = `${activeCount}/3 active`;
+  document.getElementById("pageTitle").textContent = TAB_TITLES[activeTab] || "SkillSwap";
 
   document.querySelectorAll(".nav-tab").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.tab === activeTab);
@@ -152,17 +152,20 @@ function renderMarketplace(root) {
     recommended.length > 0
       ? `
       <div class="rec-strip">
-        <div style="font-weight: 700; font-size: 0.92rem;">Recommended for You</div>
+        <div class="rec-header">
+          <span style="font-weight: 700; font-size: 0.9rem;">Recommended for You</span>
+          <span style="font-size: 0.78rem; color: var(--muted);">Based on your activity</span>
+        </div>
         <div class="rec-grid">
           ${recommended
             .map(
               (o) => `
             <div class="rec-item">
               <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-                <div class="rec-icon art-${escapeHtml(o.category)}">${getCategorySvg(o.category)}</div>
+                <div class="cat-icon-mini">${getCategorySvg(o.category)}</div>
                 <div style="min-width: 0;">
-                  <div style="font-weight: 700; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(o.title)}</div>
-                  <div style="font-size: 0.78rem; color: var(--muted);">${escapeHtml(o.mentorName)} · ${o.creditCost} cr · ${o.duration}m · ★ ${o.averageRating || "New"}</div>
+                  <div style="font-weight: 700; font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(o.title)}</div>
+                  <div style="font-size: 0.76rem; color: var(--muted);">${escapeHtml(o.mentorName)} · ${o.creditCost} cr · ★ ${o.averageRating || "New"}</div>
                 </div>
               </div>
               <button type="button" class="btn btn-sm btn-primary" data-open-offer="${o.id}">View</button>
@@ -193,45 +196,25 @@ function renderMarketplace(root) {
               const actionDisabled = o.isFullyBooked ? "disabled" : "";
               return `
               <article class="card">
-                <div class="offer-photo-wrap art-${escapeHtml(o.category)}">
-                  <img
-                    class="offer-photo"
-                    src="${escapeHtml(getOfferImage(o))}"
-                    alt="${escapeHtml(o.title)}"
-                    loading="lazy"
-                    onerror="this.style.display='none'"
-                  />
-                  <div class="offer-photo-scrim"></div>
-                  <div class="offer-photo-badges">
-                    <span class="badge cat-${escapeHtml(o.category)}">${escapeHtml(o.category)}</span>
-                    ${slotBadge}
+                <div class="card-top">
+                  <div class="card-top-left">
+                    <span class="cat-icon-mini">${getCategorySvg(o.category)}</span>
+                    <span class="badge badge-primary">${escapeHtml(o.category)}</span>
                   </div>
+                  ${slotBadge}
                 </div>
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
-                  <div>
-                    <h3 class="offer-title">${escapeHtml(o.title)}</h3>
-                    <div style="font-size: 0.84rem; color: var(--muted); margin-top: 4px;">
-                      Mentor: <strong style="color: var(--text);">${escapeHtml(o.mentorName)}</strong>
-                    </div>
-                  </div>
+                  <h3 class="offer-title">${escapeHtml(o.title)}</h3>
                   ${isOwn ? `<span class="badge badge-warning">Your Offer</span>` : ""}
                 </div>
-                <div class="offer-meta-grid">
-                  <div class="meta-item">
-                    <span class="meta-label">Level</span>
-                    <span class="meta-val">${escapeHtml(o.level)}</span>
-                  </div>
-                  <div class="meta-item">
-                    <span class="meta-label">Duration</span>
-                    <span class="meta-val">${o.duration} min</span>
-                  </div>
-                  <div class="meta-item" style="grid-column: span 2;">
-                    <span class="meta-label">Rating</span>
-                    <span class="meta-val">${ratingLabel}</span>
-                  </div>
+                <div class="offer-meta-line">
+                  <span>Mentor: <strong style="color: var(--text);">${escapeHtml(o.mentorName)}</strong></span>
+                  <span>· ${escapeHtml(o.level)}</span>
+                  <span>· ${o.duration} min</span>
+                  <span>· ${ratingLabel}</span>
                 </div>
                 <div class="card-footer">
-                  <span style="font-weight: 800; font-size: 1rem;">${o.creditCost} credit${o.creditCost === 1 ? "" : "s"}</span>
+                  <span style="font-weight: 800; font-size: 0.98rem;">${o.creditCost} credit${o.creditCost === 1 ? "" : "s"}</span>
                   <button
                     type="button"
                     class="btn ${isOwn || o.isFullyBooked ? "" : "btn-primary"}"
@@ -862,16 +845,27 @@ document.getElementById("memberSelect").addEventListener("change", (e) => {
 document.querySelectorAll(".nav-tab").forEach((btn) => {
   btn.addEventListener("click", () => {
     activeTab = btn.dataset.tab;
+    document.getElementById("sidebar").classList.remove("open");
     render();
   });
 });
 
-document.querySelectorAll("[data-jump-tab]").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    activeTab = btn.dataset.jumpTab;
-    render();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  });
+document.getElementById("mobileMenuBtn").addEventListener("click", () => {
+  document.getElementById("sidebar").classList.toggle("open");
+});
+
+const rulesToggleBtn = document.getElementById("rulesToggleBtn");
+const rulesPopover = document.getElementById("rulesPopover");
+rulesToggleBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const isHidden = rulesPopover.classList.toggle("hidden");
+  rulesToggleBtn.setAttribute("aria-expanded", String(!isHidden));
+});
+document.addEventListener("click", (e) => {
+  if (!rulesPopover.classList.contains("hidden") && !e.target.closest(".rules-dropdown-wrap")) {
+    rulesPopover.classList.add("hidden");
+    rulesToggleBtn.setAttribute("aria-expanded", "false");
+  }
 });
 
 document.getElementById("resetDemoBtn").addEventListener("click", () => {
@@ -896,7 +890,7 @@ function applyTheme(theme) {
   document.getElementById("themeToggleBtn").textContent =
     theme === "dark" ? "Light Mode" : "Dark Mode";
 }
-const savedTheme = localStorage.getItem(THEME_KEY) || "light";
+const savedTheme = localStorage.getItem(THEME_KEY) || "dark";
 applyTheme(savedTheme);
 document.getElementById("themeToggleBtn").addEventListener("click", () => {
   const nextTheme =
