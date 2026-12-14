@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -89,19 +89,34 @@
     <div id="viewRoot"></div>
   </main>
 
-  <!-- Booking Modal -->
+  <!-- Booking / Course Folio Modal (3D Page-Turn Pop-Up) -->
   <div id="bookingModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bookingModalTitle">
-    <div class="modal">
+    <div class="modal folio-modal" id="folioModal">
+      <div class="folio-spine" aria-hidden="true"></div>
       <div class="modal-header">
         <div>
-          <h2 id="bookingModalTitle" style="font-size: 1.15rem;">Book Session</h2>
-          <p id="bookingModalSub" style="font-size: 0.85rem; color: var(--muted); margin-top: 2px;"></p>
+          <div id="folioModalBadges" style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;"></div>
+          <h2 id="bookingModalTitle" style="font-size: 1.25rem; line-height: 1.25;">Course Folio</h2>
+          <p id="bookingModalSub" style="font-size: 0.85rem; color: var(--muted); margin-top: 4px;"></p>
         </div>
-        <button type="button" class="btn btn-sm" id="closeModalBtn" aria-label="Close modal">✕</button>
+        <button type="button" class="btn btn-sm" id="closeModalBtn" aria-label="Close folio">✕</button>
       </div>
+      <div id="folioEditorialDetails" class="folio-editorial"></div>
       <div id="bookingModalFeedback"></div>
       <div id="bookingModalSlots" class="slot-list"></div>
     </div>
+  </div>
+
+  <!-- Custom Page-Turn & Grid Reticle Cursor -->
+  <div id="customCursor" class="custom-cursor" aria-hidden="true">
+    <div class="cursor-reticle">
+      <span class="cursor-tick t-top"></span>
+      <span class="cursor-tick t-right"></span>
+      <span class="cursor-tick t-bottom"></span>
+      <span class="cursor-tick t-left"></span>
+      <span class="cursor-label">FLIP</span>
+    </div>
+    <div class="cursor-dot"></div>
   </div>
 
   <!-- Toast Notification -->

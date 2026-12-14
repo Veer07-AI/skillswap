@@ -59,8 +59,26 @@ const ICONS = {
   star: `<svg class="inline-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 2.5l2.3 4.7 5.2.8-3.8 3.7.9 5.2L10 14.4l-4.6 2.5.9-5.2L2.5 8l5.2-.8L10 2.5z"/></svg>`,
   calendar: `<svg class="inline-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M7 2.5v3M13 2.5v3M3 8.5h14"/></svg>`,
   check: `<svg class="inline-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M6.8 10.2l2.1 2.1 4.3-4.5"/></svg>`,
-  alert: `<svg class="inline-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 6.2v4.3M10 13.5h.01"/></svg>`
+  alert: `<svg class="inline-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 6.2v4.3M10 13.5h.01"/></svg>`,
+  tool: `<svg class="inline-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5a4 4 0 00-4.9 4.9L3.5 13.5a1.5 1.5 0 002.1 2.1l4.1-4.1a4 4 0 004.9-4.9l-2 2-2.1-2.1 2-2z"/></svg>`
 };
+
+const CATEGORY_DEFAULTS = {
+  Programming: { learn: ["Core syntax & problem solving", "Hands-on debugging walkthrough"], tools: ["Code Editor", "Terminal"] },
+  Design: { learn: ["Layout hierarchy & spacing", "Interactive prototyping"], tools: ["Figma", "Modern Browser"] },
+  Music: { learn: ["Technique & rhythm drills", "Live chord progression practice"], tools: ["Instrument", "Metronome"] },
+  Languages: { learn: ["Everyday conversation phrases", "Pronunciation & listening"], tools: ["Mic / Headset", "Notebook"] },
+  Academics: { learn: ["Concept intuition & proofs", "Worked exam problems"], tools: ["Notebook", "Calculator"] },
+  Career: { learn: ["Portfolio & resume structure", "Actionable peer feedback"], tools: ["Resume PDF", "Portfolio Link"] }
+};
+
+function getOfferDetails(offer) {
+  const def = CATEGORY_DEFAULTS[offer.category] || CATEGORY_DEFAULTS.Programming;
+  return {
+    learnOutcomes: Array.isArray(offer.learnOutcomes) && offer.learnOutcomes.length ? offer.learnOutcomes : def.learn,
+    toolsRequired: Array.isArray(offer.toolsRequired) && offer.toolsRequired.length ? offer.toolsRequired : def.tools
+  };
+}
 
 function getOfferImage(offer) {
   return offer.imageUrl || CATEGORY_IMAGES[offer.category] || CATEGORY_IMAGES.Programming;
@@ -195,8 +213,9 @@ function renderMarketplace(root) {
                 ? "Your Offer"
                 : "Book Session";
               const actionDisabled = o.isFullyBooked ? "disabled" : "";
+              const details = getOfferDetails(o);
               return `
-              <article class="card">
+              <article class="card offer-card" data-open-offer="${o.id}">
                 <div class="offer-photo-wrap">
                   <img
                     class="offer-photo"
@@ -221,8 +240,18 @@ function renderMarketplace(root) {
                   <span class="meta-pill">${ICONS.clock} <strong style="color: var(--text);">${o.duration} min</strong></span>
                   <span class="meta-pill" style="color: var(--warning);">${ICONS.star} <strong style="color: var(--text);">${ratingLabel}</strong></span>
                 </div>
+                <div class="card-editorial-preview">
+                  <div style="color: var(--muted);">
+                    <strong style="color: var(--accent);">Learn:</strong> ${escapeHtml(details.learnOutcomes[0])}
+                  </div>
+                  <div class="card-tools-row">
+                    ${details.toolsRequired
+                      .map((t) => `<span class="tool-chip">${ICONS.tool} ${escapeHtml(t)}</span>`)
+                      .join("")}
+                  </div>
+                </div>
                 <div class="card-footer">
-                  <span style="font-weight: 800; font-size: 1rem; color: var(--primary); display: inline-flex; align-items: center; gap: 5px;">
+                  <span style="font-weight: 800; font-size: 1rem; color: var(--accent); display: inline-flex; align-items: center; gap: 5px;">
                     ${ICONS.coin} ${o.creditCost} credit${o.creditCost === 1 ? "" : "s"}
                   </span>
                   <button
@@ -291,8 +320,11 @@ function renderMarketplace(root) {
     renderMarketplace(root);
   });
 
-  root.querySelectorAll("[data-open-offer]").forEach((btn) => {
-    btn.addEventListener("click", () => openBookingModal(btn.dataset.openOffer));
+  root.querySelectorAll("[data-open-offer]").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      if (e.target.closest("button") && el !== e.target.closest("button")) return;
+      openBookingModal(el.dataset.openOffer);
+    });
   });
 }
 
@@ -759,10 +791,47 @@ function openBookingModal(offerId, feedbackHtml = "") {
   const memberBalance = getMemberBalance(state, state.currentMemberId);
   const activeBookingsCount = getActiveBookingsForMember(state, state.currentMemberId).length;
   const nowMs = Date.now();
+  const details = getOfferDetails(offer);
+
+  const openCount = offer.slots.filter(
+    (s) => s.bookedBy === null && new Date(s.startTime).getTime() > nowMs
+  ).length;
+  const ratingText =
+    offer.ratings.length > 0
+      ? `★ ${(offer.ratings.reduce((a, b) => a + b, 0) / offer.ratings.length).toFixed(1)} (${offer.ratings.length})`
+      : "New";
+
+  document.getElementById("folioModalBadges").innerHTML = `
+    <span class="badge badge-primary">${getCategorySvg(offer.category, "inline-icon")} ${escapeHtml(offer.category)}</span>
+    <span class="badge">${escapeHtml(offer.level)}</span>
+    <span class="badge">${ICONS.clock} ${offer.duration} min</span>
+    <span class="badge">${ICONS.coin} ${offer.creditCost} cr</span>
+    <span class="badge ${openCount === 0 ? "badge-danger" : "badge-success"}">${openCount === 0 ? "Fully Booked" : `${openCount} open`}</span>
+  `;
 
   document.getElementById("bookingModalTitle").textContent = offer.title;
   document.getElementById("bookingModalSub").textContent =
-    `Mentor: ${mentor ? mentor.name : "Unknown"} · ${offer.duration} min · ${offer.creditCost} credit(s)`;
+    `Mentor: ${mentor ? mentor.name : "Unknown"} · Rating: ${ratingText}`;
+
+  document.getElementById("folioEditorialDetails").innerHTML = `
+    <div class="folio-box">
+      <div class="folio-box-title">What You'll Learn</div>
+      <ul class="folio-list">
+        ${details.learnOutcomes
+          .map((item) => `<li><span style="color: var(--accent);">${ICONS.check}</span><span>${escapeHtml(item)}</span></li>`)
+          .join("")}
+      </ul>
+    </div>
+    <div class="folio-box">
+      <div class="folio-box-title">Instruments / Tools Required</div>
+      <ul class="folio-list">
+        ${details.toolsRequired
+          .map((tool) => `<li><span style="color: var(--accent);">${ICONS.tool}</span><span>${escapeHtml(tool)}</span></li>`)
+          .join("")}
+      </ul>
+    </div>
+  `;
+
   document.getElementById("bookingModalFeedback").innerHTML = `
     <div class="modal-context-bar">
       <span>Booking as: <strong>${escapeHtml(activeMember ? activeMember.name : "")}</strong></span>
@@ -826,12 +895,32 @@ function openBookingModal(offerId, feedbackHtml = "") {
     });
   });
 
-  document.getElementById("bookingModalBackdrop").classList.remove("hidden");
+  const backdrop = document.getElementById("bookingModalBackdrop");
+  backdrop.classList.remove("hidden");
+  requestAnimationFrame(() => {
+    backdrop.classList.add("open");
+  });
 }
 
 function closeBookingModal() {
   modalOfferId = null;
-  document.getElementById("bookingModalBackdrop").classList.add("hidden");
+  const backdrop = document.getElementById("bookingModalBackdrop");
+  if (backdrop.classList.contains("hidden")) return;
+  backdrop.classList.remove("open");
+  const folio = document.getElementById("folioModal");
+  const hideTimer = setTimeout(() => {
+    backdrop.classList.add("hidden");
+  }, 560);
+  folio.addEventListener(
+    "transitionend",
+    (e) => {
+      if (e.propertyName === "transform" && !backdrop.classList.contains("open")) {
+        clearTimeout(hideTimer);
+        backdrop.classList.add("hidden");
+      }
+    },
+    { once: true }
+  );
 }
 
 function render() {
@@ -874,13 +963,13 @@ document.getElementById("toastCloseBtn").addEventListener("click", () => {
   document.getElementById("toast").classList.add("hidden");
 });
 
-// Theme toggle (defaults to bright daylight palette)
+// Theme toggle (defaults to deep obsidian-emerald aesthetic)
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
   document.getElementById("themeToggleBtn").textContent =
     theme === "dark" ? "Light Mode" : "Dark Mode";
 }
-const savedTheme = localStorage.getItem(THEME_KEY) || "light";
+const savedTheme = localStorage.getItem(THEME_KEY) || "dark";
 applyTheme(savedTheme);
 document.getElementById("themeToggleBtn").addEventListener("click", () => {
   const nextTheme =
@@ -888,5 +977,51 @@ document.getElementById("themeToggleBtn").addEventListener("click", () => {
   localStorage.setItem(THEME_KEY, nextTheme);
   applyTheme(nextTheme);
 });
+
+// Close folio on Escape
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeBookingModal();
+});
+
+// Creative Custom Cursor ("Page-Turn & Grid Reticle")
+const customCursor = document.getElementById("customCursor");
+if (
+  customCursor &&
+  window.matchMedia("(pointer: fine)").matches &&
+  window.matchMedia("(prefers-reduced-motion: no-preference)").matches
+) {
+  let targetX = -100;
+  let targetY = -100;
+  let curX = -100;
+  let curY = -100;
+  let rafId = null;
+
+  function tickCursor() {
+    curX += (targetX - curX) * 0.32;
+    curY += (targetY - curY) * 0.32;
+    customCursor.style.transform = `translate3d(${curX}px, ${curY}px, 0)`;
+    if (Math.abs(targetX - curX) > 0.2 || Math.abs(targetY - curY) > 0.2) {
+      rafId = requestAnimationFrame(tickCursor);
+    } else {
+      rafId = null;
+    }
+  }
+
+  document.addEventListener("mousemove", (e) => {
+    targetX = e.clientX;
+    targetY = e.clientY;
+    customCursor.classList.add("visible");
+    if (!rafId) rafId = requestAnimationFrame(tickCursor);
+
+    const interactive = e.target.closest("button, select, input, a");
+    const card = e.target.closest(".offer-card, .rec-item");
+    customCursor.classList.toggle("is-interactive", Boolean(interactive));
+    customCursor.classList.toggle("is-card", Boolean(card && !interactive));
+  });
+
+  document.addEventListener("mouseleave", () => {
+    customCursor.classList.remove("visible");
+  });
+}
 
 render();

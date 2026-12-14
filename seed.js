@@ -63,6 +63,8 @@ export function createInitialState(nowMs = Date.now()) {
       level: "Intermediate",
       duration: 60,
       creditCost: 3,
+      learnOutcomes: ["Trees, graphs & recursion patterns","Big-O time & space trade-offs"],
+      toolsRequired: ["Python 3.10+","VS Code / Terminal"],
       ratings: [5, 5, 4],
       slots: [
         { id: "slot-1-1", startTime: isoOffset(nowMs, 1 * HOUR_MS), bookedBy: null }, // < 2h for testing 50% refund!
@@ -78,6 +80,8 @@ export function createInitialState(nowMs = Date.now()) {
       level: "Beginner",
       duration: 60,
       creditCost: 3,
+      learnOutcomes: ["Responsive Auto-Layout frames","Reusable token & component libraries"],
+      toolsRequired: ["Figma Desktop","Browser"],
       ratings: [5, 4, 5],
       slots: [
         { id: "slot-2-1", startTime: isoOffset(nowMs, -2 * HOUR_MS), bookedBy: "m-rohan" }, // Past-start booked session for Mentor Desk completion test!
@@ -93,6 +97,8 @@ export function createInitialState(nowMs = Date.now()) {
       level: "Beginner",
       duration: 30,
       creditCost: 2,
+      learnOutcomes: ["Travis & Travis-adjacent thumb patterns","Clean chord transitions at tempo"],
+      toolsRequired: ["Acoustic Guitar","Capo (optional)"],
       ratings: [5, 5],
       slots: [
         { id: "slot-3-1", startTime: isoOffset(nowMs, 6 * HOUR_MS), bookedBy: null },
@@ -107,6 +113,8 @@ export function createInitialState(nowMs = Date.now()) {
       level: "Intermediate",
       duration: 60,
       creditCost: 4,
+      learnOutcomes: ["Multi-table JOINs & CTEs","EXPLAIN ANALYZE index tuning"],
+      toolsRequired: ["PostgreSQL / SQLite","SQL Client"],
       ratings: [4, 5, 4],
       slots: [
         { id: "slot-4-1", startTime: isoOffset(nowMs, 5 * HOUR_MS), bookedBy: null }, // Same time as slot-1-2 to test overlap block!
@@ -121,6 +129,8 @@ export function createInitialState(nowMs = Date.now()) {
       level: "Beginner",
       duration: 30,
       creditCost: 1,
+      learnOutcomes: ["Airport, cafe & direction phrases","Natural pronunciation & rhythm"],
+      toolsRequired: ["Headset / Mic","Phrase Notebook"],
       ratings: [5, 4],
       slots: [
         { id: "slot-5-1", startTime: isoOffset(nowMs, 4 * HOUR_MS), bookedBy: null },
@@ -135,6 +145,8 @@ export function createInitialState(nowMs = Date.now()) {
       level: "Advanced",
       duration: 60,
       creditCost: 5,
+      learnOutcomes: ["Geometric intuition for eigenvectors","Diagonalization & PCA link"],
+      toolsRequired: ["Graph Notebook","Scientific Calculator"],
       ratings: [5, 5, 5],
       slots: [
         { id: "slot-6-1", startTime: isoOffset(nowMs, 8 * HOUR_MS), bookedBy: null },
@@ -149,6 +161,8 @@ export function createInitialState(nowMs = Date.now()) {
       level: "Advanced",
       duration: 60,
       creditCost: 5,
+      learnOutcomes: ["Custom hooks & stale-closure fixes","Context vs reducer state patterns"],
+      toolsRequired: ["Node.js 18+","React DevTools"],
       ratings: [5, 4, 5],
       slots: [
         { id: "slot-7-1", startTime: isoOffset(nowMs, 1 * DAY_MS + 4 * HOUR_MS), bookedBy: null },
@@ -163,6 +177,8 @@ export function createInitialState(nowMs = Date.now()) {
       level: "Advanced",
       duration: 60,
       creditCost: 4,
+      learnOutcomes: ["Spring physics & easing curves","60fps GPU-composited transitions"],
+      toolsRequired: ["Figma / CodePen","Modern Browser"],
       ratings: [4, 4],
       slots: [
         // All slots taken -> Fully Booked offer!
@@ -177,6 +193,8 @@ export function createInitialState(nowMs = Date.now()) {
       level: "Beginner",
       duration: 30,
       creditCost: 2,
+      learnOutcomes: ["Handling missing & messy CSV data","GroupBy aggregations & merges"],
+      toolsRequired: ["Jupyter Notebook","Pandas"],
       ratings: [4, 5],
       slots: [
         { id: "slot-9-1", startTime: isoOffset(nowMs, 10 * HOUR_MS), bookedBy: null },
@@ -191,6 +209,8 @@ export function createInitialState(nowMs = Date.now()) {
       level: "Intermediate",
       duration: 60,
       creditCost: 3,
+      learnOutcomes: ["J-cuts, L-cuts & pacing rhythm","Color grading & audio ducking"],
+      toolsRequired: ["Premiere Pro","Sample Footage"],
       ratings: [4, 3, 5],
       slots: [
         { id: "slot-10-1", startTime: isoOffset(nowMs, 2 * DAY_MS + 6 * HOUR_MS), bookedBy: null },
@@ -205,6 +225,8 @@ export function createInitialState(nowMs = Date.now()) {
       level: "Intermediate",
       duration: 30,
       creditCost: 2,
+      learnOutcomes: ["Diatonic chords & Roman numerals","Modal interchange & cadences"],
+      toolsRequired: ["Keyboard / Guitar","Staff Notebook"],
       ratings: [5],
       slots: [
         { id: "slot-11-1", startTime: isoOffset(nowMs, 1 * DAY_MS + 8 * HOUR_MS), bookedBy: null },
@@ -219,6 +241,8 @@ export function createInitialState(nowMs = Date.now()) {
       level: "Beginner",
       duration: 30,
       creditCost: 1,
+      learnOutcomes: ["Impact-driven bullet rewrites","Case-study storytelling structure"],
+      toolsRequired: ["Resume PDF","Portfolio Link"],
       ratings: [5, 5, 4],
       slots: [
         { id: "slot-12-1", startTime: isoOffset(nowMs, 7 * HOUR_MS), bookedBy: null },
@@ -233,6 +257,8 @@ export function createInitialState(nowMs = Date.now()) {
       level: "Intermediate",
       duration: 60,
       creditCost: 3,
+      learnOutcomes: ["Bayes theorem & distributions","Hypothesis testing & p-values"],
+      toolsRequired: ["Scientific Calculator","Formula Sheet"],
       ratings: [4, 4, 5],
       slots: [
         { id: "slot-13-1", startTime: isoOffset(nowMs, 2 * DAY_MS + 2 * HOUR_MS), bookedBy: null },
@@ -247,6 +273,8 @@ export function createInitialState(nowMs = Date.now()) {
       level: "Beginner",
       duration: 30,
       creditCost: 2,
+      learnOutcomes: ["All 46 Hiragana characters","Essential greetings & polite forms"],
+      toolsRequired: ["Grid Notebook","Audio Mic"],
       ratings: [5, 4],
       slots: [
         { id: "slot-14-1", startTime: isoOffset(nowMs, 12 * HOUR_MS), bookedBy: null },
