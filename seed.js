@@ -1,0 +1,323 @@
+/**
+ * Initial seed data for SkillSwap.
+ * All times are generated relative to `now` so the 7-day window,
+ * <2-hour cancellation rule, and past-start completion demo work
+ * immediately whenever the app is opened or reset.
+ */
+
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+
+function isoOffset(nowMs, offsetMs) {
+  const d = new Date(nowMs + offsetMs);
+  d.setSeconds(0, 0);
+  return d.toISOString();
+}
+
+export function createInitialState(nowMs = Date.now()) {
+  const members = [
+    {
+      id: "m-aarav",
+      name: "Aarav Mehta",
+      major: "Computer Science",
+      startingCredits: 10,
+      bio: "Full-stack builder & Python mentor"
+    },
+    {
+      id: "m-diya",
+      name: "Diya Nair",
+      major: "Interaction Design",
+      startingCredits: 10,
+      bio: "Figma systems & UI/UX prototyping"
+    },
+    {
+      id: "m-kabir",
+      name: "Kabir Sharma",
+      major: "Mathematics & Music",
+      startingCredits: 10,
+      bio: "Linear algebra & acoustic guitar"
+    },
+    {
+      id: "m-sana",
+      name: "Sana Khan",
+      major: "Data Science",
+      startingCredits: 10,
+      bio: "SQL, Pandas & data visualization"
+    },
+    {
+      id: "m-rohan",
+      name: "Rohan Verma",
+      major: "Languages & Media",
+      startingCredits: 10,
+      bio: "Spanish conversation & video editing"
+    }
+  ];
+
+  // 14 diverse skill offers (>= 12 required)
+  const offers = [
+    {
+      id: "off-1",
+      title: "Python Data Structures & Algorithms",
+      mentorId: "m-aarav",
+      category: "Programming",
+      level: "Intermediate",
+      duration: 60,
+      creditCost: 3,
+      ratings: [5, 5, 4],
+      slots: [
+        { id: "slot-1-1", startTime: isoOffset(nowMs, 1 * HOUR_MS), bookedBy: null }, // < 2h for testing 50% refund!
+        { id: "slot-1-2", startTime: isoOffset(nowMs, 5 * HOUR_MS), bookedBy: null }, // > 2h for testing full refund!
+        { id: "slot-1-3", startTime: isoOffset(nowMs, 1 * DAY_MS + 2 * HOUR_MS), bookedBy: null }
+      ]
+    },
+    {
+      id: "off-2",
+      title: "Figma Auto-Layout & Design Systems",
+      mentorId: "m-diya",
+      category: "Design",
+      level: "Beginner",
+      duration: 60,
+      creditCost: 3,
+      ratings: [5, 4, 5],
+      slots: [
+        { id: "slot-2-1", startTime: isoOffset(nowMs, -2 * HOUR_MS), bookedBy: "m-rohan" }, // Past-start booked session for Mentor Desk completion test!
+        { id: "slot-2-2", startTime: isoOffset(nowMs, 1 * HOUR_MS), bookedBy: null },
+        { id: "slot-2-3", startTime: isoOffset(nowMs, 2 * DAY_MS + 3 * HOUR_MS), bookedBy: null }
+      ]
+    },
+    {
+      id: "off-3",
+      title: "Acoustic Guitar Fingerpicking Basics",
+      mentorId: "m-kabir",
+      category: "Music",
+      level: "Beginner",
+      duration: 30,
+      creditCost: 2,
+      ratings: [5, 5],
+      slots: [
+        { id: "slot-3-1", startTime: isoOffset(nowMs, 6 * HOUR_MS), bookedBy: null },
+        { id: "slot-3-2", startTime: isoOffset(nowMs, 2 * DAY_MS), bookedBy: null }
+      ]
+    },
+    {
+      id: "off-4",
+      title: "SQL Joins & Query Optimization",
+      mentorId: "m-sana",
+      category: "Programming",
+      level: "Intermediate",
+      duration: 60,
+      creditCost: 4,
+      ratings: [4, 5, 4],
+      slots: [
+        { id: "slot-4-1", startTime: isoOffset(nowMs, 5 * HOUR_MS), bookedBy: null }, // Same time as slot-1-2 to test overlap block!
+        { id: "slot-4-2", startTime: isoOffset(nowMs, 3 * DAY_MS + 1 * HOUR_MS), bookedBy: null }
+      ]
+    },
+    {
+      id: "off-5",
+      title: "Conversational Spanish for Travel",
+      mentorId: "m-rohan",
+      category: "Languages",
+      level: "Beginner",
+      duration: 30,
+      creditCost: 1,
+      ratings: [5, 4],
+      slots: [
+        { id: "slot-5-1", startTime: isoOffset(nowMs, 4 * HOUR_MS), bookedBy: null },
+        { id: "slot-5-2", startTime: isoOffset(nowMs, 1 * DAY_MS + 5 * HOUR_MS), bookedBy: null }
+      ]
+    },
+    {
+      id: "off-6",
+      title: "Linear Algebra: Eigenvalues Made Visual",
+      mentorId: "m-kabir",
+      category: "Academics",
+      level: "Advanced",
+      duration: 60,
+      creditCost: 5,
+      ratings: [5, 5, 5],
+      slots: [
+        { id: "slot-6-1", startTime: isoOffset(nowMs, 8 * HOUR_MS), bookedBy: null },
+        { id: "slot-6-2", startTime: isoOffset(nowMs, 4 * DAY_MS), bookedBy: null }
+      ]
+    },
+    {
+      id: "off-7",
+      title: "React Hooks & State Architecture",
+      mentorId: "m-aarav",
+      category: "Programming",
+      level: "Advanced",
+      duration: 60,
+      creditCost: 5,
+      ratings: [5, 4, 5],
+      slots: [
+        { id: "slot-7-1", startTime: isoOffset(nowMs, 1 * DAY_MS + 4 * HOUR_MS), bookedBy: null },
+        { id: "slot-7-2", startTime: isoOffset(nowMs, 5 * DAY_MS + 2 * HOUR_MS), bookedBy: null }
+      ]
+    },
+    {
+      id: "off-8",
+      title: "UI Motion & Micro-interactions",
+      mentorId: "m-diya",
+      category: "Design",
+      level: "Advanced",
+      duration: 60,
+      creditCost: 4,
+      ratings: [4, 4],
+      slots: [
+        // All slots taken -> Fully Booked offer!
+        { id: "slot-8-1", startTime: isoOffset(nowMs, 2 * DAY_MS + 1 * HOUR_MS), bookedBy: "m-sana" }
+      ]
+    },
+    {
+      id: "off-9",
+      title: "Pandas & Data Cleaning Workshop",
+      mentorId: "m-sana",
+      category: "Programming",
+      level: "Beginner",
+      duration: 30,
+      creditCost: 2,
+      ratings: [4, 5],
+      slots: [
+        { id: "slot-9-1", startTime: isoOffset(nowMs, 10 * HOUR_MS), bookedBy: null },
+        { id: "slot-9-2", startTime: isoOffset(nowMs, 3 * DAY_MS + 4 * HOUR_MS), bookedBy: null }
+      ]
+    },
+    {
+      id: "off-10",
+      title: "Premiere Pro & Short-Form Editing",
+      mentorId: "m-rohan",
+      category: "Design",
+      level: "Intermediate",
+      duration: 60,
+      creditCost: 3,
+      ratings: [4, 3, 5],
+      slots: [
+        { id: "slot-10-1", startTime: isoOffset(nowMs, 2 * DAY_MS + 6 * HOUR_MS), bookedBy: null },
+        { id: "slot-10-2", startTime: isoOffset(nowMs, 6 * DAY_MS), bookedBy: null }
+      ]
+    },
+    {
+      id: "off-11",
+      title: "Music Theory & Chord Progressions",
+      mentorId: "m-kabir",
+      category: "Music",
+      level: "Intermediate",
+      duration: 30,
+      creditCost: 2,
+      ratings: [5],
+      slots: [
+        { id: "slot-11-1", startTime: isoOffset(nowMs, 1 * DAY_MS + 8 * HOUR_MS), bookedBy: null },
+        { id: "slot-11-2", startTime: isoOffset(nowMs, 4 * DAY_MS + 5 * HOUR_MS), bookedBy: null }
+      ]
+    },
+    {
+      id: "off-12",
+      title: "Technical Resume & Portfolio Review",
+      mentorId: "m-diya",
+      category: "Career",
+      level: "Beginner",
+      duration: 30,
+      creditCost: 1,
+      ratings: [5, 5, 4],
+      slots: [
+        { id: "slot-12-1", startTime: isoOffset(nowMs, 7 * HOUR_MS), bookedBy: null },
+        { id: "slot-12-2", startTime: isoOffset(nowMs, 3 * DAY_MS), bookedBy: null }
+      ]
+    },
+    {
+      id: "off-13",
+      title: "Probability & Statistics Exam Prep",
+      mentorId: "m-sana",
+      category: "Academics",
+      level: "Intermediate",
+      duration: 60,
+      creditCost: 3,
+      ratings: [4, 4, 5],
+      slots: [
+        { id: "slot-13-1", startTime: isoOffset(nowMs, 2 * DAY_MS + 2 * HOUR_MS), bookedBy: null },
+        { id: "slot-13-2", startTime: isoOffset(nowMs, 5 * DAY_MS + 4 * HOUR_MS), bookedBy: null }
+      ]
+    },
+    {
+      id: "off-14",
+      title: "Japanese Hiragana & Everyday Phrases",
+      mentorId: "m-rohan",
+      category: "Languages",
+      level: "Beginner",
+      duration: 30,
+      creditCost: 2,
+      ratings: [5, 4],
+      slots: [
+        { id: "slot-14-1", startTime: isoOffset(nowMs, 12 * HOUR_MS), bookedBy: null },
+        { id: "slot-14-2", startTime: isoOffset(nowMs, 6 * DAY_MS + 2 * HOUR_MS), bookedBy: null }
+      ]
+    }
+  ];
+
+  // Seeded bookings matching the pre-booked slots above so every ledger reconciles!
+  const bookings = [
+    {
+      id: "BK-1001",
+      offerId: "off-2",
+      slotId: "slot-2-1",
+      learnerId: "m-rohan",
+      mentorId: "m-diya",
+      skillTitle: "Figma Auto-Layout & Design Systems",
+      startTime: isoOffset(nowMs, -2 * HOUR_MS),
+      duration: 60,
+      credits: 3,
+      status: "Booked",
+      rating: null,
+      createdAt: isoOffset(nowMs, -12 * HOUR_MS)
+    },
+    {
+      id: "BK-1002",
+      offerId: "off-8",
+      slotId: "slot-8-1",
+      learnerId: "m-sana",
+      mentorId: "m-diya",
+      skillTitle: "UI Motion & Micro-interactions",
+      startTime: isoOffset(nowMs, 2 * DAY_MS + 1 * HOUR_MS),
+      duration: 60,
+      credits: 4,
+      status: "Booked",
+      rating: null,
+      createdAt: isoOffset(nowMs, -5 * HOUR_MS)
+    }
+  ];
+
+  // Ledger entries for those seeded bookings
+  const ledger = [
+    {
+      id: "TX-1001",
+      memberId: "m-rohan",
+      type: "booking",
+      amount: -3,
+      bookingId: "BK-1001",
+      description: "Booked: Figma Auto-Layout & Design Systems",
+      createdAt: isoOffset(nowMs, -12 * HOUR_MS)
+    },
+    {
+      id: "TX-1002",
+      memberId: "m-sana",
+      type: "booking",
+      amount: -4,
+      bookingId: "BK-1002",
+      description: "Booked: UI Motion & Micro-interactions",
+      createdAt: isoOffset(nowMs, -5 * HOUR_MS)
+    }
+  ];
+
+  return {
+    currentMemberId: "m-aarav",
+    nextBookingSeq: 1003,
+    nextTxSeq: 1003,
+    nextOfferSeq: 15,
+    nextSlotSeq: 100,
+    members,
+    offers,
+    bookings,
+    ledger
+  };
+}

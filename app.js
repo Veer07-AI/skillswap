@@ -1,0 +1,821 @@
+import { createInitialState } from "./seed.js";
+import {
+  VALID_CATEGORIES,
+  VALID_DURATIONS,
+  VALID_LEVELS,
+  bookSlot,
+  cancelBooking,
+  completeBooking,
+  createOffer,
+  exportLedgerCsv,
+  filterAndSortOffers,
+  getActiveBookingsForMember,
+  getMember,
+  getMemberBalance,
+  getMemberLedger,
+  getMentorLeaderboard,
+  getRecommendedOffers,
+  rateBooking
+} from "./engine.js";
+
+const STORAGE_KEY = "skillswap_state_v1";
+const THEME_KEY = "skillswap_theme_v1";
+
+let state = loadState();
+let activeTab = "marketplace";
+let modalOfferId = null;
+let draftSlots = [];
+
+const filters = {
+  search: "",
+  category: "All",
+  level: "All",
+  sortBy: "rating-desc"
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.members) && Array.isArray(parsed.offers)) {
+        return parsed;
+      }
+    }
+  } catch {
+    // Fallback to fresh seed
+  }
+  const fresh = createInitialState();
+  saveState(fresh);
+  return fresh;
+}
+
+function saveState(nextState) {
+  state = nextState;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatDateTime(iso) {
+  const d = new Date(iso);
+  return d.toLocaleString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit"
+  });
+}
+
+function showToast(message, type = "success") {
+  const toast = document.getElementById("toast");
+  const msgEl = document.getElementById("toastMessage");
+  msgEl.textContent = message;
+  toast.className = `toast ${type}`;
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => {
+    toast.classList.add("hidden");
+  }, 5000);
+}
+
+function renderHeader() {
+  const select = document.getElementById("memberSelect");
+  select.innerHTML = state.members
+    .map((m) => {
+      const bal = getMemberBalance(state, m.id);
+      const selected = m.id === state.currentMemberId ? "selected" : "";
+      return `<option value="${m.id}" ${selected}>${escapeHtml(m.name)} (${bal} cr)</option>`;
+    })
+    .join("");
+
+  const balance = getMemberBalance(state, state.currentMemberId);
+  const activeCount = getActiveBookingsForMember(state, state.currentMemberId).length;
+  document.getElementById("headerBalancePill").textContent =
+    `${balance} credits · ${activeCount}/3 active`;
+
+  document.querySelectorAll(".nav-tab").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.tab === activeTab);
+  });
+}
+
+function renderMarketplace(root) {
+  const nowMs = Date.now();
+  const memberId = state.currentMemberId;
+  const offers = filterAndSortOffers(state, { ...filters, nowMs });
+  const recommended = getRecommendedOffers(state, memberId, nowMs);
+
+  const recHtml =
+    recommended.length > 0
+      ? `
+      <div class="rec-strip">
+        <div style="font-weight: 700; font-size: 0.92rem;">Recommended for You</div>
+        <div class="rec-grid">
+          ${recommended
+            .map(
+              (o) => `
+            <div class="rec-item">
+              <div>
+                <div style="font-weight: 700; font-size: 0.9rem;">${escapeHtml(o.title)}</div>
+                <div style="font-size: 0.78rem; color: var(--muted);">${escapeHtml(o.mentorName)} · ${o.creditCost} cr · ★ ${o.averageRating || "New"}</div>
+              </div>
+              <button type="button" class="btn btn-sm btn-primary" data-open-offer="${o.id}">View</button>
+            </div>`
+            )
+            .join("")}
+        </div>
+      </div>`
+      : "";
+
+  const cardsHtml =
+    offers.length === 0
+      ? `<div class="empty-state">No skill offers match your search and filters. Try clearing a filter.</div>`
+      : `<div class="offers-grid">
+          ${offers
+            .map((o) => {
+              const isOwn = o.mentorId === memberId;
+              const ratingLabel =
+                o.ratingCount > 0 ? `★ ${o.averageRating} (${o.ratingCount})` : "No ratings yet";
+              const slotBadge = o.isFullyBooked
+                ? `<span class="badge badge-danger">Fully Booked</span>`
+                : `<span class="badge badge-success">${o.openSlotsCount} open slot${o.openSlotsCount === 1 ? "" : "s"}</span>`;
+              const actionLabel = o.isFullyBooked
+                ? "Fully Booked"
+                : isOwn
+                ? "Your Offer"
+                : "Book Session";
+              const actionDisabled = o.isFullyBooked ? "disabled" : "";
+              return `
+              <article class="card">
+                <div class="card-top">
+                  <span class="badge badge-primary">${escapeHtml(o.category)}</span>
+                  ${slotBadge}
+                </div>
+                <h3 class="offer-title">${escapeHtml(o.title)}</h3>
+                <div class="offer-meta">
+                  <span>Mentor: <strong>${escapeHtml(o.mentorName)}</strong></span>
+                  <span>Level: <strong>${escapeHtml(o.level)}</strong></span>
+                  <span>Duration: <strong>${o.duration} min</strong></span>
+                  <span>Rating: <strong>${ratingLabel}</strong></span>
+                </div>
+                <div class="card-footer">
+                  <span style="font-weight: 800; font-size: 1rem;">${o.creditCost} credit${o.creditCost === 1 ? "" : "s"}</span>
+                  <button
+                    type="button"
+                    class="btn ${isOwn || o.isFullyBooked ? "" : "btn-primary"}"
+                    data-open-offer="${o.id}"
+                    ${actionDisabled}
+                  >${actionLabel}</button>
+                </div>
+              </article>`;
+            })
+            .join("")}
+        </div>`;
+
+  root.innerHTML = `
+    ${recHtml}
+    <div class="section-head">
+      <h2 class="section-title">Skill Marketplace (${offers.length} offer${offers.length === 1 ? "" : "s"})</h2>
+    </div>
+    <div class="filters-bar">
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Search by skill title or mentor name..."
+        value="${escapeHtml(filters.search)}"
+        aria-label="Search skill offers"
+      />
+      <select id="categoryFilter" aria-label="Filter by category">
+        <option value="All">All Categories</option>
+        ${VALID_CATEGORIES.map(
+          (c) => `<option value="${c}" ${filters.category === c ? "selected" : ""}>${c}</option>`
+        ).join("")}
+      </select>
+      <select id="levelFilter" aria-label="Filter by level">
+        <option value="All">All Levels</option>
+        ${VALID_LEVELS.map(
+          (l) => `<option value="${l}" ${filters.level === l ? "selected" : ""}>${l}</option>`
+        ).join("")}
+      </select>
+      <select id="sortSelect" aria-label="Sort offers">
+        <option value="rating-desc" ${filters.sortBy === "rating-desc" ? "selected" : ""}>Highest Rated</option>
+        <option value="cost-asc" ${filters.sortBy === "cost-asc" ? "selected" : ""}>Credit Cost: Low to High</option>
+        <option value="cost-desc" ${filters.sortBy === "cost-desc" ? "selected" : ""}>Credit Cost: High to Low</option>
+      </select>
+    </div>
+    ${cardsHtml}
+  `;
+
+  document.getElementById("searchInput").addEventListener("input", (e) => {
+    filters.search = e.target.value;
+    renderMarketplace(root);
+    const input = document.getElementById("searchInput");
+    input.focus();
+    input.setSelectionRange(filters.search.length, filters.search.length);
+  });
+  document.getElementById("categoryFilter").addEventListener("change", (e) => {
+    filters.category = e.target.value;
+    renderMarketplace(root);
+  });
+  document.getElementById("levelFilter").addEventListener("change", (e) => {
+    filters.level = e.target.value;
+    renderMarketplace(root);
+  });
+  document.getElementById("sortSelect").addEventListener("change", (e) => {
+    filters.sortBy = e.target.value;
+    renderMarketplace(root);
+  });
+
+  root.querySelectorAll("[data-open-offer]").forEach((btn) => {
+    btn.addEventListener("click", () => openBookingModal(btn.dataset.openOffer));
+  });
+}
+
+function renderWallet(root) {
+  const member = getMember(state, state.currentMemberId);
+  const ledger = getMemberLedger(state, member.id);
+  const netChange = ledger.reduce((s, tx) => s + tx.amount, 0);
+  const balance = getMemberBalance(state, member.id);
+  const reconciled = member.startingCredits + netChange === balance;
+
+  const rowsHtml =
+    ledger.length === 0
+      ? `<div class="empty-state">No transactions yet. Book a session or complete teaching a session to see entries here.</div>`
+      : `<div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Session / Booking ID</th>
+                <th>Description</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${ledger
+                .map((tx) => {
+                  const sign = tx.amount > 0 ? `+${tx.amount}` : `${tx.amount}`;
+                  const cls = tx.amount >= 0 ? "amt-pos" : "amt-neg";
+                  return `
+                  <tr>
+                    <td>${escapeHtml(formatDateTime(tx.createdAt))}</td>
+                    <td><span class="badge">${escapeHtml(tx.type)}</span></td>
+                    <td><code>${escapeHtml(tx.bookingId || "—")}</code></td>
+                    <td>${escapeHtml(tx.description)}</td>
+                    <td class="${cls}">${sign} cr</td>
+                  </tr>`;
+                })
+                .join("")}
+            </tbody>
+          </table>
+        </div>`;
+
+  root.innerHTML = `
+    <div class="section-head">
+      <h2 class="section-title">Credit Wallet — ${escapeHtml(member.name)}</h2>
+      <button type="button" class="btn btn-sm" id="exportCsvBtn">Export Ledger CSV</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Current Balance</div>
+        <div class="stat-value">${balance} credits</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Starting Credits</div>
+        <div class="stat-value">${member.startingCredits} credits</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Net Ledger Change</div>
+        <div class="stat-value">${netChange >= 0 ? `+${netChange}` : netChange} credits</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Ledger Reconciliation</div>
+        <div class="stat-value" style="font-size: 1.05rem; color: var(--success);">
+          ${reconciled ? "Verified (Exact Match)" : "Mismatch"}
+        </div>
+      </div>
+    </div>
+
+    <h3 class="section-title" style="font-size: 1rem; margin-bottom: 10px;">Transaction Ledger (${ledger.length})</h3>
+    ${rowsHtml}
+  `;
+
+  document.getElementById("exportCsvBtn").addEventListener("click", () => {
+    const csv = exportLedgerCsv(state, member.id);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `skillswap-ledger-${member.id}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Ledger exported as CSV.", "success");
+  });
+}
+
+function renderSessions(root) {
+  const nowMs = Date.now();
+  const memberId = state.currentMemberId;
+  const memberById = new Map(state.members.map((m) => [m.id, m]));
+  const myBookings = state.bookings
+    .filter((b) => b.learnerId === memberId)
+    .slice()
+    .sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
+
+  if (myBookings.length === 0) {
+    root.innerHTML = `
+      <div class="section-head"><h2 class="section-title">My Sessions</h2></div>
+      <div class="empty-state">
+        You haven't booked any sessions yet. Visit the <strong>Skill Marketplace</strong> to book your first session!
+      </div>`;
+    return;
+  }
+
+  root.innerHTML = `
+    <div class="section-head">
+      <h2 class="section-title">My Sessions (${myBookings.length})</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Booking ID</th>
+            <th>Skill</th>
+            <th>Mentor</th>
+            <th>Time</th>
+            <th>Credits</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${myBookings
+            .map((b) => {
+              const mentor = memberById.get(b.mentorId);
+              const startMs = new Date(b.startTime).getTime();
+              const isFullRefund = startMs - nowMs >= 2 * 60 * 60 * 1000;
+              const refundPreview = isFullRefund ? b.credits : Math.floor(b.credits * 0.5);
+              const statusBadge =
+                b.status === "Booked"
+                  ? `<span class="badge badge-primary">Booked</span>`
+                  : b.status === "Completed"
+                  ? `<span class="badge badge-success">Completed</span>`
+                  : `<span class="badge badge-danger">Cancelled</span>`;
+
+              let actionHtml = `<span style="color: var(--muted); font-size: 0.82rem;">No actions</span>`;
+              if (b.status === "Booked") {
+                actionHtml = `
+                  <button type="button" class="btn btn-sm btn-danger" data-cancel-booking="${b.id}">
+                    Cancel (${refundPreview} cr refund)
+                  </button>`;
+              } else if (b.status === "Completed") {
+                if (b.rating === null) {
+                  actionHtml = `
+                    <div class="rating-stars">
+                      <select data-rate-select="${b.id}" aria-label="Select rating for ${escapeHtml(b.skillTitle)}">
+                        <option value="5">5 ★</option>
+                        <option value="4">4 ★</option>
+                        <option value="3">3 ★</option>
+                        <option value="2">2 ★</option>
+                        <option value="1">1 ★</option>
+                      </select>
+                      <button type="button" class="btn btn-sm btn-primary" data-rate-btn="${b.id}">Rate</button>
+                    </div>`;
+                } else {
+                  actionHtml = `<span class="badge badge-warning">Rated ${b.rating}/5 ★</span>`;
+                }
+              }
+
+              return `
+              <tr>
+                <td><code>${escapeHtml(b.id)}</code></td>
+                <td><strong>${escapeHtml(b.skillTitle)}</strong></td>
+                <td>${escapeHtml(mentor ? mentor.name : "Unknown")}</td>
+                <td>${escapeHtml(formatDateTime(b.startTime))} (${b.duration}m)</td>
+                <td>${b.credits} cr</td>
+                <td>${statusBadge}</td>
+                <td>${actionHtml}</td>
+              </tr>`;
+            })
+            .join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  root.querySelectorAll("[data-cancel-booking]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const res = cancelBooking(state, {
+        memberId: state.currentMemberId,
+        bookingId: btn.dataset.cancelBooking,
+        nowMs: Date.now()
+      });
+      if (!res.ok) {
+        showToast(res.error, "error");
+        return;
+      }
+      saveState(res.state);
+      showToast(res.message, "success");
+      render();
+    });
+  });
+
+  root.querySelectorAll("[data-rate-btn]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const bookingId = btn.dataset.rateBtn;
+      const select = root.querySelector(`[data-rate-select="${bookingId}"]`);
+      const res = rateBooking(state, {
+        memberId: state.currentMemberId,
+        bookingId,
+        rating: Number(select.value)
+      });
+      if (!res.ok) {
+        showToast(res.error, "error");
+        return;
+      }
+      saveState(res.state);
+      showToast(res.message, "success");
+      render();
+    });
+  });
+}
+
+function toLocalInputValue(date) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
+}
+
+function renderMentorDesk(root) {
+  const memberId = state.currentMemberId;
+  const memberById = new Map(state.members.map((m) => [m.id, m]));
+  const mentorBookings = state.bookings
+    .filter((b) => b.mentorId === memberId)
+    .slice()
+    .sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
+  const leaderboard = getMentorLeaderboard(state);
+
+  const bookingsHtml =
+    mentorBookings.length === 0
+      ? `<div class="empty-state">No learners have booked your offers yet.</div>`
+      : `<div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Booking ID</th>
+                <th>Skill</th>
+                <th>Learner</th>
+                <th>Start Time</th>
+                <th>Credits</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${mentorBookings
+                .map((b) => {
+                  const learner = memberById.get(b.learnerId);
+                  const statusBadge =
+                    b.status === "Booked"
+                      ? `<span class="badge badge-primary">Booked</span>`
+                      : b.status === "Completed"
+                      ? `<span class="badge badge-success">Completed</span>`
+                      : `<span class="badge badge-danger">Cancelled</span>`;
+                  const actionHtml =
+                    b.status === "Booked"
+                      ? `<button type="button" class="btn btn-sm btn-success" data-complete-booking="${b.id}">Mark Completed</button>`
+                      : `<span style="color: var(--muted); font-size: 0.82rem;">—</span>`;
+                  return `
+                  <tr>
+                    <td><code>${escapeHtml(b.id)}</code></td>
+                    <td><strong>${escapeHtml(b.skillTitle)}</strong></td>
+                    <td>${escapeHtml(learner ? learner.name : "Unknown")}</td>
+                    <td>${escapeHtml(formatDateTime(b.startTime))}</td>
+                    <td>${b.credits} cr</td>
+                    <td>${statusBadge}</td>
+                    <td>${actionHtml}</td>
+                  </tr>`;
+                })
+                .join("")}
+            </tbody>
+          </table>
+        </div>`;
+
+  const defaultSlotTime = toLocalInputValue(new Date(Date.now() + 3 * 60 * 60 * 1000));
+
+  root.innerHTML = `
+    <div class="section-head">
+      <h2 class="section-title">Mentor Desk</h2>
+    </div>
+
+    <div class="desk-grid">
+      <section class="card">
+        <h3 style="font-size: 1.05rem;">Create a Skill Offer</h3>
+        <form id="createOfferForm">
+          <div class="form-group">
+            <label for="offerTitle">Skill Title</label>
+            <input type="text" id="offerTitle" placeholder="e.g., Intro to TypeScript" required />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="offerCategory">Category</label>
+              <select id="offerCategory">
+                ${VALID_CATEGORIES.map((c) => `<option value="${c}">${c}</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="offerLevel">Level</label>
+              <select id="offerLevel">
+                ${VALID_LEVELS.map((l) => `<option value="${l}">${l}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="offerDuration">Duration</label>
+              <select id="offerDuration">
+                ${VALID_DURATIONS.map((d) => `<option value="${d}">${d} minutes</option>`).join("")}
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="offerCost">Credit Cost (1–5)</label>
+              <input type="number" id="offerCost" min="1" max="5" value="2" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="slotPicker">Add Time Slot(s)</label>
+            <div style="display: flex; gap: 8px;">
+              <input type="datetime-local" id="slotPicker" value="${defaultSlotTime}" style="flex: 1;" />
+              <button type="button" class="btn btn-sm" id="addSlotBtn">+ Add Slot</button>
+            </div>
+            <div class="slot-chip-list" id="draftSlotsList"></div>
+          </div>
+          <div id="offerFormError"></div>
+          <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">Publish Skill Offer</button>
+        </form>
+      </section>
+
+      <div style="display: flex; flex-direction: column; gap: 18px;">
+        <section>
+          <h3 style="font-size: 1.05rem; margin-bottom: 10px;">Bookings on Your Offers (${mentorBookings.length})</h3>
+          ${bookingsHtml}
+        </section>
+
+        <section class="card">
+          <h3 style="font-size: 1rem;">Top Mentors Leaderboard</h3>
+          <div class="table-wrap" style="box-shadow: none;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mentor</th>
+                  <th>Completed</th>
+                  <th>Avg Rating</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${leaderboard
+                  .map(
+                    (m) => `
+                  <tr>
+                    <td><strong>${escapeHtml(m.name)}</strong></td>
+                    <td>${m.completedCount}</td>
+                    <td>${m.avgRating ? `★ ${m.avgRating}` : "—"}</td>
+                  </tr>`
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  `;
+
+  function renderDraftSlots() {
+    const list = document.getElementById("draftSlotsList");
+    if (draftSlots.length === 0) {
+      list.innerHTML = `<span style="font-size: 0.78rem; color: var(--muted);">No slots added yet (at least 1 required).</span>`;
+      return;
+    }
+    list.innerHTML = draftSlots
+      .map(
+        (iso, idx) => `
+      <span class="slot-chip">
+        ${escapeHtml(formatDateTime(iso))}
+        <button type="button" data-remove-slot="${idx}" aria-label="Remove slot">×</button>
+      </span>`
+      )
+      .join("");
+    list.querySelectorAll("[data-remove-slot]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        draftSlots.splice(Number(btn.dataset.removeSlot), 1);
+        renderDraftSlots();
+      });
+    });
+  }
+
+  renderDraftSlots();
+
+  document.getElementById("addSlotBtn").addEventListener("click", () => {
+    const raw = document.getElementById("slotPicker").value;
+    const errBox = document.getElementById("offerFormError");
+    errBox.innerHTML = "";
+    if (!raw) {
+      errBox.innerHTML = `<div class="inline-error">Please pick a date and time first.</div>`;
+      return;
+    }
+    const ms = new Date(raw).getTime();
+    if (Number.isNaN(ms) || ms <= Date.now()) {
+      errBox.innerHTML = `<div class="inline-error">Time slot must be in the future.</div>`;
+      return;
+    }
+    const iso = new Date(ms).toISOString();
+    if (draftSlots.includes(iso)) {
+      errBox.innerHTML = `<div class="inline-error">That time slot is already added.</div>`;
+      return;
+    }
+    draftSlots.push(iso);
+    renderDraftSlots();
+  });
+
+  document.getElementById("createOfferForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const res = createOffer(state, {
+      mentorId: state.currentMemberId,
+      title: document.getElementById("offerTitle").value,
+      category: document.getElementById("offerCategory").value,
+      level: document.getElementById("offerLevel").value,
+      duration: document.getElementById("offerDuration").value,
+      creditCost: document.getElementById("offerCost").value,
+      slotStartTimes: draftSlots,
+      nowMs: Date.now()
+    });
+    const errBox = document.getElementById("offerFormError");
+    if (!res.ok) {
+      errBox.innerHTML = `<div class="inline-error">${escapeHtml(res.error)}</div>`;
+      showToast(res.error, "error");
+      return;
+    }
+    draftSlots = [];
+    saveState(res.state);
+    showToast(res.message, "success");
+    render();
+  });
+
+  root.querySelectorAll("[data-complete-booking]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const res = completeBooking(state, {
+        mentorId: state.currentMemberId,
+        bookingId: btn.dataset.completeBooking,
+        nowMs: Date.now()
+      });
+      if (!res.ok) {
+        showToast(res.error, "error");
+        return;
+      }
+      saveState(res.state);
+      showToast(res.message, "success");
+      render();
+    });
+  });
+}
+
+function openBookingModal(offerId, feedbackHtml = "") {
+  modalOfferId = offerId;
+  const offer = state.offers.find((o) => o.id === offerId);
+  if (!offer) return;
+  const mentor = getMember(state, offer.mentorId);
+  const nowMs = Date.now();
+
+  document.getElementById("bookingModalTitle").textContent = offer.title;
+  document.getElementById("bookingModalSub").textContent =
+    `Mentor: ${mentor ? mentor.name : "Unknown"} · ${offer.duration} min · ${offer.creditCost} credit(s)`;
+  document.getElementById("bookingModalFeedback").innerHTML = feedbackHtml;
+
+  const slotsEl = document.getElementById("bookingModalSlots");
+  slotsEl.innerHTML = offer.slots
+    .map((slot) => {
+      const startMs = new Date(slot.startTime).getTime();
+      const isPast = startMs <= nowMs;
+      const isTaken = slot.bookedBy !== null;
+      const statusText = isTaken
+        ? "Already Booked"
+        : isPast
+        ? "Past Slot"
+        : "Available";
+      const badgeCls = isTaken || isPast ? "badge-danger" : "badge-success";
+      return `
+      <div class="slot-row">
+        <div>
+          <div style="font-weight: 600;">${escapeHtml(formatDateTime(slot.startTime))}</div>
+          <span class="badge ${badgeCls}" style="margin-top: 4px;">${statusText}</span>
+        </div>
+        <button
+          type="button"
+          class="btn btn-sm ${isTaken || isPast ? "" : "btn-primary"}"
+          data-book-slot="${slot.id}"
+        >Book Slot</button>
+      </div>`;
+    })
+    .join("");
+
+  slotsEl.querySelectorAll("[data-book-slot]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const res = bookSlot(state, {
+        memberId: state.currentMemberId,
+        offerId: offer.id,
+        slotId: btn.dataset.bookSlot,
+        nowMs: Date.now()
+      });
+      if (!res.ok) {
+        showToast(res.error, "error");
+        openBookingModal(
+          offer.id,
+          `<div class="inline-error">${escapeHtml(res.error)}</div>`
+        );
+        return;
+      }
+      saveState(res.state);
+      showToast(res.message, "success");
+      render();
+      openBookingModal(
+        offer.id,
+        `<div class="inline-success">${escapeHtml(res.message)}</div>`
+      );
+    });
+  });
+
+  document.getElementById("bookingModalBackdrop").classList.remove("hidden");
+}
+
+function closeBookingModal() {
+  modalOfferId = null;
+  document.getElementById("bookingModalBackdrop").classList.add("hidden");
+}
+
+function render() {
+  renderHeader();
+  const root = document.getElementById("viewRoot");
+  if (activeTab === "marketplace") renderMarketplace(root);
+  else if (activeTab === "wallet") renderWallet(root);
+  else if (activeTab === "sessions") renderSessions(root);
+  else if (activeTab === "mentor") renderMentorDesk(root);
+}
+
+// Global event wiring
+document.getElementById("memberSelect").addEventListener("change", (e) => {
+  saveState({ ...state, currentMemberId: e.target.value });
+  draftSlots = [];
+  closeBookingModal();
+  render();
+});
+
+document.querySelectorAll(".nav-tab").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    activeTab = btn.dataset.tab;
+    render();
+  });
+});
+
+document.getElementById("resetDemoBtn").addEventListener("click", () => {
+  draftSlots = [];
+  closeBookingModal();
+  saveState(createInitialState());
+  showToast("Demo data restored to initial state.", "success");
+  render();
+});
+
+document.getElementById("closeModalBtn").addEventListener("click", closeBookingModal);
+document.getElementById("bookingModalBackdrop").addEventListener("click", (e) => {
+  if (e.target.id === "bookingModalBackdrop") closeBookingModal();
+});
+document.getElementById("toastCloseBtn").addEventListener("click", () => {
+  document.getElementById("toast").classList.add("hidden");
+});
+
+// Theme toggle
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  document.getElementById("themeToggleBtn").textContent =
+    theme === "dark" ? "Light Mode" : "Dark Mode";
+}
+const savedTheme = localStorage.getItem(THEME_KEY) || "light";
+applyTheme(savedTheme);
+document.getElementById("themeToggleBtn").addEventListener("click", () => {
+  const nextTheme =
+    document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  localStorage.setItem(THEME_KEY, nextTheme);
+  applyTheme(nextTheme);
+});
+
+render();

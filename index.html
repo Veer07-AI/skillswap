@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkillSwap — Peer Skill Exchange &amp; Time-Credit Platform</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">SS</div>
+          <div>
+            <div class="brand-title">SkillSwap</div>
+            <div class="brand-sub">Peer Skill Exchange &amp; Time-Credit Platform</div>
+          </div>
+        </div>
+
+        <div class="header-controls">
+          <div class="member-picker">
+            <label for="memberSelect">Member:</label>
+            <select id="memberSelect" aria-label="Switch active demo member"></select>
+          </div>
+          <span class="balance-pill" id="headerBalancePill">10 credits · 0/3 active</span>
+          <button type="button" class="btn btn-sm" id="themeToggleBtn" aria-label="Toggle dark mode">Dark Mode</button>
+          <button type="button" class="btn btn-sm btn-danger" id="resetDemoBtn">Reset Demo Data</button>
+          <span class="roll-badge" id="rollNumberBadge">Roll No: 2601010056</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Primary modules">
+        <button type="button" class="nav-tab active" data-tab="marketplace">Skill Marketplace</button>
+        <button type="button" class="nav-tab" data-tab="wallet">Credit Wallet</button>
+        <button type="button" class="nav-tab" data-tab="sessions">My Sessions</button>
+        <button type="button" class="nav-tab" data-tab="mentor">Mentor Desk</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-banner" aria-label="Platform rules summary">
+      <div>
+        <strong>Teach one hour. Learn one hour.</strong>
+        <span style="color: var(--muted); font-size: 0.9rem;"> Every time credit is tracked in your ledger.</span>
+      </div>
+      <div class="hero-rules">
+        <span class="rule-chip">10 starting credits</span>
+        <span class="rule-chip">Max 3 active bookings</span>
+        <span class="rule-chip">2-hour cancellation rule</span>
+        <span class="rule-chip">No self-booking</span>
+      </div>
+    </section>
+
+    <div id="viewRoot"></div>
+  </main>
+
+  <!-- Booking Modal -->
+  <div id="bookingModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bookingModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="bookingModalTitle" style="font-size: 1.15rem;">Book Session</h2>
+          <p id="bookingModalSub" style="font-size: 0.85rem; color: var(--muted); margin-top: 2px;"></p>
+        </div>
+        <button type="button" class="btn btn-sm" id="closeModalBtn" aria-label="Close modal">✕</button>
+      </div>
+      <div id="bookingModalFeedback"></div>
+      <div id="bookingModalSlots" class="slot-list"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite">
+    <span id="toastMessage"></span>
+    <button type="button" class="toast-close" id="toastCloseBtn" aria-label="Dismiss notification">×</button>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
