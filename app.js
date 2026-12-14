@@ -143,8 +143,16 @@ function formatDateTime(iso) {
 
 function formatCountdown(iso, nowMs = Date.now()) {
   const diff = new Date(iso).getTime() - nowMs;
-  if (Number.isNaN(diff) || diff <= 0) {
-    return { text: "Started", cls: "started" };
+  if (Number.isNaN(diff)) {
+    return { text: "Invalid time", cls: "started", diffMs: 0 };
+  }
+  if (diff <= 0) {
+    const agoMin = Math.floor(Math.abs(diff) / 60000);
+    const agoText =
+      agoMin < 60
+        ? `Started ${agoMin}m ago`
+        : `Started ${Math.floor(agoMin / 60)}h ${agoMin % 60}m ago`;
+    return { text: agoText, cls: "started", diffMs: diff };
   }
   const totalSec = Math.floor(diff / 1000);
   const days = Math.floor(totalSec / 86400);
@@ -155,7 +163,54 @@ function formatCountdown(iso, nowMs = Date.now()) {
   const timePart = `${pad(hrs)}h ${pad(mins)}m ${pad(secs)}s`;
   const text = days > 0 ? `Starts in ${days}d ${timePart}` : `Starts in ${timePart}`;
   const cls = diff < 2 * 60 * 60 * 1000 ? "soon" : "";
-  return { text, cls };
+  return { text, cls, diffMs: diff };
+}
+
+function getHorizonMetrics(iso, credits, nowMs = Date.now()) {
+  const diffMs = new Date(iso).getTime() - nowMs;
+  const windowMs = 6 * 60 * 60 * 1000; // 6h window -> 2h mark sits at 66.67%
+  const twoHoursMs = 2 * 60 * 60 * 1000;
+  if (diffMs <= 0) {
+    return {
+      pct: 100,
+      cls: "started",
+      label: "Past start · Ready for Mentor Completion"
+    };
+  }
+  const clamped = Math.min(Math.max(windowMs - diffMs, 0), windowMs);
+  const pct = Math.max(6, Math.round((clamped / windowMs) * 100));
+  if (diffMs < twoHoursMs) {
+    const partial = Math.floor(Number(credits || 0) * 0.5);
+    return {
+      pct,
+      cls: "soon",
+      label: `< 2h window · 50% refund (${partial} cr)`
+    };
+  }
+  return {
+    pct,
+    cls: "",
+    label: `≥ 2h window · 100% refund (${credits} cr)`
+  };
+}
+
+function renderTimeHorizon(iso, credits) {
+  return `
+    <div class="time-horizon" data-horizon-iso="${escapeHtml(iso)}" data-horizon-credits="${credits}">
+      <div class="horizon-top">
+        <span class="horizon-status">Calculating...</span>
+      </div>
+      <div class="horizon-track">
+        <div class="horizon-fill" style="width: 10%;"></div>
+        <div class="horizon-threshold" title="2-hour cancellation refund threshold"></div>
+      </div>
+      <div class="horizon-labels">
+        <span>6h+</span>
+        <span>2h rule</span>
+        <span>Start</span>
+      </div>
+    </div>
+  `;
 }
 
 function updateLiveClockAndCountdowns() {
@@ -176,6 +231,24 @@ function updateLiveClockAndCountdowns() {
     const { text, cls } = formatCountdown(el.dataset.countdownIso, nowMs);
     el.textContent = text;
     el.className = `countdown-pill${cls ? ` ${cls}` : ""}`;
+  });
+
+  document.querySelectorAll("[data-horizon-iso]").forEach((el) => {
+    const { pct, cls, label } = getHorizonMetrics(
+      el.dataset.horizonIso,
+      el.dataset.horizonCredits,
+      nowMs
+    );
+    const statusEl = el.querySelector(".horizon-status");
+    const fillEl = el.querySelector(".horizon-fill");
+    if (statusEl) {
+      statusEl.textContent = label;
+      statusEl.className = `horizon-status${cls ? ` ${cls}` : ""}`;
+    }
+    if (fillEl) {
+      fillEl.style.width = `${pct}%`;
+      fillEl.className = `horizon-fill${cls ? ` ${cls}` : ""}`;
+    }
   });
 }
 
@@ -645,7 +718,8 @@ function renderSessions(root) {
 
               const countdownHtml =
                 b.status === "Booked"
-                  ? `<div style="margin-top: 4px;"><span class="countdown-pill" data-countdown-iso="${escapeHtml(b.startTime)}">Calculating...</span></div>`
+                  ? `<div style="margin-top: 4px;"><span class="countdown-pill" data-countdown-iso="${escapeHtml(b.startTime)}">Calculating...</span></div>
+                     ${renderTimeHorizon(b.startTime, b.credits)}`
                   : "";
 
               return `
@@ -1139,9 +1213,12 @@ function openBookingModal(offerId, feedbackHtml = "") {
   );
 
   const bookedCountdownBanner = myBookedOnOffer
-    ? `<div class="modal-context-bar" style="border-color: rgba(61, 214, 140, 0.35);">
-        <span>Your booked session (<code>${escapeHtml(myBookedOnOffer.id)}</code>)</span>
-        <span class="countdown-pill" data-countdown-iso="${escapeHtml(myBookedOnOffer.startTime)}">Calculating...</span>
+    ? `<div class="folio-box" style="margin-bottom: 12px; border-color: rgba(61, 214, 140, 0.35);">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;">
+          <span style="font-size: 0.82rem;">Time-Horizon Session Deck (<code>${escapeHtml(myBookedOnOffer.id)}</code>)</span>
+          <span class="countdown-pill" data-countdown-iso="${escapeHtml(myBookedOnOffer.startTime)}">Calculating...</span>
+        </div>
+        ${renderTimeHorizon(myBookedOnOffer.startTime, myBookedOnOffer.credits)}
       </div>`
     : "";
 
@@ -1154,18 +1231,36 @@ function openBookingModal(offerId, feedbackHtml = "") {
     ${feedbackHtml}
   `;
 
+  const activeLearnerBookings = getActiveBookingsForMember(state, state.currentMemberId);
   const slotsEl = document.getElementById("bookingModalSlots");
   slotsEl.innerHTML = offer.slots
     .map((slot) => {
       const startMs = new Date(slot.startTime).getTime();
+      const endMs = startMs + offer.duration * 60 * 1000;
       const isPast = startMs <= nowMs;
       const isTaken = slot.bookedBy !== null;
+      const overlapsActive =
+        !isPast &&
+        !isTaken &&
+        activeLearnerBookings.some((b) => {
+          const bStart = new Date(b.startTime).getTime();
+          const bEnd = bStart + b.duration * 60 * 1000;
+          return startMs < bEnd && endMs > bStart;
+        });
+
       const statusText = isTaken
         ? "Already Booked"
         : isPast
         ? "Past Slot"
+        : overlapsActive
+        ? "Overlaps Active Booking"
         : "Available";
-      const badgeCls = isTaken || isPast ? "badge-danger" : "badge-success";
+      const badgeCls =
+        isTaken || isPast
+          ? "badge-danger"
+          : overlapsActive
+          ? "badge-warning"
+          : "badge-success";
       const slotCountdown = !isPast
         ? `<span class="countdown-pill" data-countdown-iso="${escapeHtml(slot.startTime)}">Calculating...</span>`
         : "";
@@ -1180,7 +1275,7 @@ function openBookingModal(offerId, feedbackHtml = "") {
         </div>
         <button
           type="button"
-          class="btn btn-sm ${isTaken || isPast ? "" : "btn-primary"}"
+          class="btn btn-sm ${isTaken || isPast || overlapsActive ? "" : "btn-primary"}"
           data-book-slot="${slot.id}"
         >Book Slot</button>
       </div>`;
