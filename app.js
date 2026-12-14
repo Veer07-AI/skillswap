@@ -57,17 +57,17 @@ function saveState(nextState) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
 }
 
-const CATEGORY_IMAGES = {
-  Programming: "https://images.unsplash.com/photo-1487058792275-0ad4aaf24ca7?auto=format&fit=crop&w=700&q=80",
-  Design: "https://images.unsplash.com/photo-1659893982132-e8eb8f92048f?auto=format&fit=crop&w=700&q=80",
-  Music: "https://images.unsplash.com/photo-1647583293447-5a76fa530d55?auto=format&fit=crop&w=700&q=80",
-  Languages: "https://images.unsplash.com/photo-1478104718532-efe04cc3ff7f?auto=format&fit=crop&w=700&q=80",
-  Academics: "https://images.unsplash.com/photo-1565022536102-f7645c84354a?auto=format&fit=crop&w=700&q=80",
-  Career: "https://images.unsplash.com/photo-1567897768408-abe366f62586?auto=format&fit=crop&w=700&q=80"
+const CATEGORY_SVGS = {
+  Programming: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="12" width="48" height="40" rx="6" opacity="0.35"/><path d="M24 26l-7 6 7 6M40 26l7 6-7 6M34 22l-4 20"/></svg>`,
+  Design: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="26" r="10" opacity="0.35"/><rect x="30" y="24" width="22" height="22" rx="5"/><path d="M16 46l12-12"/></svg>`,
+  Music: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 44V18l24-4v26"/><circle cx="19" cy="45" r="5"/><circle cx="43" cy="41" r="5"/><path d="M10 30c3-4 6 4 9 0" opacity="0.4"/></svg>`,
+  Languages: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="10" y="14" width="32" height="24" rx="6"/><path d="M18 38l-4 8 9-4" opacity="0.5"/><rect x="26" y="28" width="28" height="20" rx="6" opacity="0.45"/><path d="M20 26h12M26 20v12"/></svg>`,
+  Academics: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18c8-3 14-1 20 3 6-4 12-6 20-3v28c-8-3-14-1-20 3-6-4-12-6-20-3V18z"/><path d="M32 21v28" opacity="0.5"/></svg>`,
+  Career: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="10" y="20" width="44" height="30" rx="6"/><path d="M24 20v-4a4 4 0 014-4h8a4 4 0 014 4v4"/><path d="M18 36l10-6 8 5 10-8" opacity="0.6"/></svg>`
 };
 
-function getOfferImage(offer) {
-  return offer.imageUrl || CATEGORY_IMAGES[offer.category] || CATEGORY_IMAGES.Programming;
+function getCategorySvg(category) {
+  return CATEGORY_SVGS[category] || CATEGORY_SVGS.Programming;
 }
 
 function escapeHtml(str) {
@@ -137,9 +137,12 @@ function renderMarketplace(root) {
             .map(
               (o) => `
             <div class="rec-item">
-              <div>
-                <div style="font-weight: 700; font-size: 0.9rem;">${escapeHtml(o.title)}</div>
-                <div style="font-size: 0.78rem; color: var(--muted);">${escapeHtml(o.mentorName)} · ${o.creditCost} cr · ★ ${o.averageRating || "New"}</div>
+              <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                <div class="rec-icon art-${escapeHtml(o.category)}">${getCategorySvg(o.category)}</div>
+                <div style="min-width: 0;">
+                  <div style="font-weight: 700; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(o.title)}</div>
+                  <div style="font-size: 0.78rem; color: var(--muted);">${escapeHtml(o.mentorName)} · ${o.creditCost} cr · ${o.duration}m · ★ ${o.averageRating || "New"}</div>
+                </div>
               </div>
               <button type="button" class="btn btn-sm btn-primary" data-open-offer="${o.id}">View</button>
             </div>`
@@ -169,22 +172,34 @@ function renderMarketplace(root) {
               const actionDisabled = o.isFullyBooked ? "disabled" : "";
               return `
               <article class="card">
-                <img
-                  class="offer-cover"
-                  src="${escapeHtml(getOfferImage(o))}"
-                  alt="${escapeHtml(o.title)}"
-                  loading="lazy"
-                />
-                <div class="card-top">
-                  <span class="badge cat-${escapeHtml(o.category)}">${escapeHtml(o.category)}</span>
-                  ${slotBadge}
+                <div class="offer-artwork art-${escapeHtml(o.category)}">
+                  <div class="offer-artwork-meta">
+                    <span class="badge cat-${escapeHtml(o.category)}">${escapeHtml(o.category)}</span>
+                    ${slotBadge}
+                  </div>
+                  ${getCategorySvg(o.category)}
                 </div>
-                <h3 class="offer-title">${escapeHtml(o.title)}</h3>
-                <div class="offer-meta">
-                  <span>Mentor: <strong>${escapeHtml(o.mentorName)}</strong></span>
-                  <span>Level: <strong>${escapeHtml(o.level)}</strong></span>
-                  <span>Duration: <strong>${o.duration} min</strong></span>
-                  <span>Rating: <strong>${ratingLabel}</strong></span>
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                  <h3 class="offer-title">${escapeHtml(o.title)}</h3>
+                  ${isOwn ? `<span class="badge badge-warning">Your Offer</span>` : ""}
+                </div>
+                <div class="offer-meta-grid">
+                  <div class="meta-item">
+                    <span class="meta-label">Mentor</span>
+                    <span class="meta-val">${escapeHtml(o.mentorName)}</span>
+                  </div>
+                  <div class="meta-item">
+                    <span class="meta-label">Level</span>
+                    <span class="meta-val">${escapeHtml(o.level)}</span>
+                  </div>
+                  <div class="meta-item">
+                    <span class="meta-label">Duration</span>
+                    <span class="meta-val">${o.duration} min</span>
+                  </div>
+                  <div class="meta-item">
+                    <span class="meta-label">Rating</span>
+                    <span class="meta-val">${ratingLabel}</span>
+                  </div>
                 </div>
                 <div class="card-footer">
                   <span style="font-weight: 800; font-size: 1rem;">${o.creditCost} credit${o.creditCost === 1 ? "" : "s"}</span>
